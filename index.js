@@ -1,24 +1,53 @@
-// DSH 推进台（Host 端）。读写全部经由 project-tasks 脚本，页面和 AI 会话看到同一份数据。
+// DSH「待办」插件（Host 端）。页面和 AI 工具走同一个服务层。
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { API_PREFIX, createHandler } from './lib/http.js';
-import { createRunner } from './lib/runner.js';
 import { createService } from './lib/service.js';
+import { createSettings } from './lib/settings.js';
+import { createTools } from './lib/tools.js';
 
-export const name = 'dsh-task-board';
-export const inject = ['webServer', 'workspaceRegistry'];
+export const name = 'dsh-todo-hub';
+export const inject = ['webServer', 'workspaceRegistry', 'credentials', 'tools'];
 
-export function apply(ctx, config = {}) {
+export function apply(ctx) {
   const home = process.env.DSH_HOME || join(homedir(), '.dsh');
+  const folder = join(home, 'storages', 'dsh-todo-hub');
+  const key = (serverId) => `dsh-todo-hub/${serverId}`;
   const service = createService({
-    run: createRunner(config),
-    cacheFile: join(home, 'storages', 'dsh-task-board', 'overview.json'),
+    settings: createSettings(join(folder, 'settings.json')),
+    cacheFile: join(folder, 'overview.json'),
+    // 令牌只放 DSH 凭据库。
+    tokens: {
+      get: async (id) => (await ctx.credentials.readRecord(key(id)))?.key ?? null,
+      set: async (id, token) => {
+        await ctx.credentials.modifyRecord(key(id), async () => ({ kind: 'api-key', key: token }));
+      },
+      remove: (id) => ctx.credentials.deleteRecord(key(id)),
+    },
+    workspaces: {
+      list: async () => ctx.workspaceRegistry.list().flatMap((workspace) => {
+        try {
+          return [{ title: workspace.title, path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId) }];
+        } catch {
+          return [];
+        }
+      }),
+      open: async (directory) => (await ctx.workspaceRegistry.create(directory)).id,
+    },
   });
-  const openWorkspace = async (directory) => (await ctx.workspaceRegistry.create(directory)).id;
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: API_PREFIX,
     auth: 'required',
-    handler: createHandler({ service, openWorkspace }),
-  }), 'dsh-task-board: api');
+    handler: createHandler({ service }),
+  }), 'dsh-todo-hub: api');
+
+  const cwdOf = (exec) => {
+    const session = exec.agent?.session;
+    if (!session) return null;
+    return ctx.get('workingDirectory')?.get(session) ?? session.header.cwd ?? null;
+  };
+  for (const tool of createTools(service, cwdOf)) {
+    ctx.effect(() => ctx.tools.register(tool), `dsh-todo-hub: ${tool.name}`);
+  }
 }

@@ -1,3 +1,3 @@
 - insert:
-    - id: task-board
-      name: 'dsh-task-board'
+    - id: todo-hub
+      name: 'dsh-todo-hub'
