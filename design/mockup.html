@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>「待办」设计稿</title>
+<style>
+/* 颜色取自 DSH 0.4.0-rc.1 的主题变量，插件里直接引用同名变量。 */
+:root{
+  --bg-base:#fff;--layer-1:#fff;--layer-2:#fff;--border-1:rgba(0,0,0,.06);--border-2:rgba(0,0,0,.1);
+  --label-1:#0f1115;--label-2:#61666b;--brand:#0f1115;--on-brand:#fff;
+  --error:#ec1313;--warn:#f59e0b;--success:#22c55e;--sidebar:#f9fafb;
+  --shadow:0 8px 28px rgba(15,17,21,.12),0 1px 3px rgba(15,17,21,.08);
+}
+[data-theme=dark]{
+  --bg-base:#151517;--layer-1:#232324;--layer-2:#2c2c2e;--border-1:rgba(255,255,255,.07);--border-2:rgba(255,255,255,.12);
+  --label-1:#f9fafb;--label-2:#cfd3d6;--brand:#f9fafb;--on-brand:#0f1115;
+  --error:#f25a5a;--sidebar:#1b1b1c;--shadow:0 8px 28px rgba(0,0,0,.5);
+}
+:root{
+  --dim:color-mix(in srgb,var(--label-2) 82%,var(--bg-base));
+  --faint:color-mix(in srgb,var(--label-1) 4%,transparent);
+  --hover:color-mix(in srgb,var(--label-1) 5%,transparent);
+  --selected:color-mix(in srgb,var(--label-1) 8%,transparent);
+  --red-text:color-mix(in srgb,var(--error) 80%,var(--label-1));
+  --orange-text:color-mix(in srgb,var(--warn) 62%,var(--label-1));
+  --green-text:color-mix(in srgb,var(--success) 62%,var(--label-1));
+}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:var(--border-2,rgba(127,127,127,.3)) transparent}
+:root{color-scheme:light}[data-theme=dark]{color-scheme:dark}
+html,body{height:100%}
+body{display:flex;flex-direction:column;background:#8b9098;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;color:var(--label-1);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+input,textarea,select{outline:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+svg{flex:none;display:block}
+
+/* 设计稿控制条（不属于产品界面） */
+.mock-bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#22252b;color:#e7e9ee;font-size:12px}
+.mock-bar strong{font-size:13px}
+.mock-group{display:flex;gap:2px;background:rgba(255,255,255,.08);border-radius:8px;padding:2px}
+.mock-group button{padding:3px 10px;border-radius:6px;color:#c3c7cf}
+.mock-group button[aria-pressed=true]{background:#fff;color:#16181d;font-weight:600}
+.mock-note{color:#9aa0ab}
+
+/* 宿主外框 */
+.window{flex:1;min-height:0;display:flex;margin:0 auto;width:100%;background:var(--bg-base)}
+body.narrow .window{max-width:980px}
+.host{width:232px;flex:none;background:var(--sidebar);border-right:1px solid var(--border-2);padding:14px 10px;font-size:13px;color:var(--dim)}
+.host b{display:block;color:var(--label-1);padding:4px 8px 12px}
+.host div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
+.host div.on{background:var(--selected);color:var(--label-1);font-weight:600}
+.host small{display:block;padding:16px 8px 4px;font-size:11px}
+.host .badge{margin-left:auto;min-width:18px;text-align:center;border-radius:999px;font-size:11px;padding:0 5px;color:var(--red-text);background:color-mix(in srgb,var(--error) 12%,transparent)}
+@media (max-width:1180px){.host{width:180px}}
+
+/* 插件本体 */
+.app{flex:1;min-width:0;display:flex;position:relative;container:app/inline-size;background:var(--bg-base);overflow:hidden}
+.nav{width:216px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--border-2);padding:16px 10px 10px;overflow:auto;background:var(--bg-base)}
+.nav-title{display:flex;align-items:center;padding:0 8px 12px;font-size:16px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:8px;text-align:left;font-size:13.5px}
+.nav-item:hover{background:var(--hover)}
+.nav-item.on{background:var(--selected);font-weight:600}
+.nav-item .n{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400}
+.nav-item .n.red{color:var(--red-text);font-weight:600}
+.nav-head{display:flex;align-items:center;padding:18px 8px 4px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.04em}
+.nav-head button{margin-left:auto;color:var(--dim);border-radius:6px;padding:2px}
+.nav-foot{margin-top:auto;padding-top:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.nav-item .dot{margin:0 4px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.head{padding:20px 28px 0}
+.col{max-width:760px;margin:0 auto;width:100%}
+.main.board-mode .col{max-width:none}
+.titlerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.titlerow h1{font-size:22px;line-height:1.3;font-weight:700}
+.sub{font-size:12px;color:var(--dim);margin-top:2px}
+.spacer{flex:1}
+.ib{height:30px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:0 8px;color:var(--label-2);font-size:12.5px;white-space:nowrap}
+.ib:hover{background:var(--hover);color:var(--label-1)}
+.ib.on{background:var(--selected);color:var(--label-1)}
+.seg{display:flex;border:1px solid var(--border-2);border-radius:8px;padding:2px;gap:2px}
+.seg button{padding:2px 10px;border-radius:6px;font-size:12.5px;color:var(--dim)}
+.seg button.on{background:var(--selected);color:var(--label-1);font-weight:600}
+.search{display:flex;align-items:center;gap:6px;height:30px;border:1px solid var(--border-2);border-radius:8px;padding:0 8px;color:var(--dim);width:170px}
+.search input{border:0;background:none;width:100%;font-size:12.5px}
+.search:focus-within{border-color:var(--label-2)}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--border-2);border-radius:4px;padding:0 4px;color:var(--dim)}
+
+.quick{margin-top:14px;border:1px solid var(--border-2);border-radius:12px;background:var(--layer-1);padding:8px 10px;transition:box-shadow .15s,border-color .15s;position:relative}
+.quick:focus-within{border-color:var(--label-2);box-shadow:var(--shadow)}
+.quick-line{display:flex;align-items:center;gap:8px}
+.quick-line>svg{color:var(--dim)}
+.quick input{flex:1;border:0;background:none;height:26px}
+.quick-chips{display:none;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.quick:focus-within .quick-chips,.quick.open .quick-chips{display:flex}
+.chipbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-2);border-radius:999px;padding:1px 10px;font-size:12px;color:var(--label-2);height:24px}
+.chipbtn:hover{background:var(--hover)}
+.pop{position:absolute;z-index:30;background:var(--layer-2);border:1px solid var(--border-2);border-radius:10px;box-shadow:var(--shadow);padding:4px;min-width:170px}
+.pop button{display:flex;width:100%;justify-content:space-between;gap:16px;padding:5px 10px;border-radius:6px;font-size:13px;text-align:left}
+.pop button:hover{background:var(--hover)}
+.pop button span{color:var(--dim);font-size:12px}
+
+.scroll{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;padding:4px 20px 96px}
+.sec{margin-top:18px}
+.sec-head{display:flex;align-items:center;gap:8px;padding:0 4px 4px;font-size:12.5px;font-weight:700;border-bottom:1px solid var(--border-2)}
+.sec-head.red{color:var(--red-text)}
+.sec-head .n{font-weight:400;color:var(--dim)}
+.row{display:flex;gap:10px;padding:9px 6px 9px 4px;border-radius:8px;cursor:pointer;position:relative;align-items:flex-start}
+.row+.row::before{content:'';position:absolute;top:0;left:32px;right:6px;border-top:1px solid var(--border-1)}
+.row:hover{background:var(--hover)}
+.row.sel{background:var(--selected)}
+.row.gone{opacity:0;transform:translateX(8px);transition:opacity .4s .25s,transform .4s .25s}
+.check{width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:.15s}
+.check.p0,.check.p1{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.check:hover{color:var(--dim)}
+.check.done{background:var(--success);border-color:var(--success);color:#fff}
+.box{width:16px;height:16px;margin-top:2px;border-radius:5px;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;flex:none;color:transparent}
+.box.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.body{flex:1;min-width:0}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.gone .name,.row.closed .name{text-decoration:line-through;color:var(--dim)}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:1px}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.tag{border-radius:5px;padding:0 6px;font-size:11.5px;background:var(--faint)}
+.tag.orange{color:var(--orange-text);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tag.green{color:var(--green-text);background:color-mix(in srgb,var(--success) 12%,transparent)}
+.date{font-size:12px;color:var(--dim);white-space:nowrap;margin-top:1px}
+.date.red{color:var(--red-text);font-weight:600}
+.date.today{color:var(--label-1);font-weight:600}
+.acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:none;gap:2px;background:var(--layer-2);border:1px solid var(--border-2);border-radius:8px;padding:1px;box-shadow:var(--shadow)}
+.row:hover .acts{display:flex}
+.acts .ib{height:26px;min-width:26px}
+.hint{display:flex;align-items:center;gap:8px;margin-top:20px;padding:10px 12px;border-radius:10px;background:var(--faint);font-size:12.5px;color:var(--label-2)}
+.link{font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;color:var(--label-1)}
+
+.detail{width:400px;flex:none;border-left:1px solid var(--border-2);display:flex;flex-direction:column;background:var(--layer-1);min-height:0}
+.d-head{display:flex;align-items:center;gap:6px;padding:10px 12px 6px 20px;font-size:12px;color:var(--dim)}
+.d-body{flex:1;min-height:0;overflow:auto;padding:4px 20px 24px}
+.d-title{display:flex;gap:10px;align-items:flex-start}
+.d-title .check{margin-top:4px}
+.d-title textarea{flex:1;border:1px solid transparent;border-radius:8px;background:none;resize:none;font-size:17px;font-weight:700;line-height:1.45;padding:0 6px;margin-left:-6px;field-sizing:content}
+.d-title textarea:hover{border-color:var(--border-2)}
+.d-title textarea:focus{border-color:var(--label-2)}
+.props{display:grid;grid-template-columns:64px 1fr;row-gap:2px;margin:14px 0 18px;font-size:13px;align-items:center}
+.props dt{color:var(--dim)}
+.prop{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;margin-left:-8px;border-radius:7px;width:max-content;max-width:100%}
+button.prop:hover{background:var(--hover)}
+.prop.red{color:var(--red-text)}
+.h{font-size:12px;font-weight:700;color:var(--dim);margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+.h .link{font-weight:400;margin-left:auto;color:var(--dim)}
+.d-body p{margin:6px 0}
+.step{display:flex;gap:9px;padding:4px 0;align-items:flex-start;cursor:pointer}
+.step.on span:last-child{color:var(--dim);text-decoration:line-through}
+.copy{position:relative;background:var(--faint);border:1px solid var(--border-1);border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-size:13px}
+.copy button{position:absolute;right:6px;top:6px}
+.note{display:flex;gap:10px;padding:7px 0;font-size:13px}
+.avatar{width:22px;height:22px;border-radius:50%;background:var(--selected);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex:none}
+.note small{color:var(--dim);display:block}
+.ta{width:100%;border:1px solid var(--border-2);border-radius:10px;background:none;padding:8px 10px;resize:none;margin-top:6px}
+.d-foot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--border-2);align-items:center}
+.btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border-2);border-radius:9px;padding:0 14px;font-size:13px;background:var(--layer-1);white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--brand);color:var(--on-brand);border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.15)}
+.btn:disabled{opacity:.4;cursor:default}
+
+.board{display:grid;grid-template-columns:repeat(5,minmax(168px,1fr));gap:10px;margin-top:14px;align-items:start;min-width:880px}
+.lane{background:var(--faint);border-radius:12px;padding:8px}
+.lane-head{display:flex;align-items:center;gap:7px;padding:2px 6px 6px;font-size:12.5px;font-weight:700}
+.lane-head .n{font-weight:400;color:var(--dim)}
+.lane-head .ib{margin-left:auto;height:22px;min-width:22px}
+.more{width:100%;margin-top:8px}
+.lane.over{outline:2px dashed var(--label-2);outline-offset:-2px}
+.card{background:var(--layer-2);border:1px solid var(--border-2);border-radius:10px;padding:10px;margin-top:8px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card:hover{border-color:var(--label-2)}
+.card.sel{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.card .meta{margin-top:6px;gap:8px}
+
+.float{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--brand);color:var(--on-brand);border-radius:12px;box-shadow:var(--shadow);padding:6px 8px 6px 16px;display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;max-width:calc(100% - 24px)}
+.float button{padding:4px 10px;border-radius:8px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.float button:hover{background:color-mix(in srgb,var(--on-brand) 16%,transparent)}
+.float .sep{width:1px;height:18px;background:color-mix(in srgb,var(--on-brand) 30%,transparent);margin:0 4px}
+
+.plan{display:block;width:100%;text-align:left;border:1px solid var(--border-2);border-radius:12px;padding:16px;margin-top:12px;background:var(--layer-1)}
+.plan:hover{border-color:var(--label-2)}
+.plan h3{display:flex;gap:10px;align-items:center;font-size:15px}
+.plan h3 small{font-weight:400;font-size:12px;color:var(--dim);margin-left:auto}
+.bar{height:6px;border-radius:9px;background:var(--selected);margin:12px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--success);border-radius:9px}
+
+/* 引导和设置 */
+.page{flex:1;overflow:auto;padding:36px 28px 60px}
+.sheet{max-width:640px;margin:0 auto}
+.sheet h1{font-size:22px}
+.sheet .lead{color:var(--dim);margin-top:4px;font-size:13.5px}
+.steps{display:flex;gap:8px;margin:24px 0 20px}
+.steps button{flex:1;text-align:left;border-top:3px solid var(--border-2);padding-top:8px;font-size:12.5px;color:var(--dim)}
+.steps button.on{border-color:var(--brand);color:var(--label-1);font-weight:700}
+.steps button.past{border-color:var(--success);color:var(--label-2)}
+.panel{border:1px solid var(--border-2);border-radius:14px;padding:20px;background:var(--layer-1)}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}
+.field input,.field select,.inp{width:100%;height:34px;border:1px solid var(--border-2);border-radius:9px;background:var(--layer-1);padding:0 10px}
+.field input:focus,.inp:focus{border-color:var(--label-2)}
+.field small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+.actions{display:flex;gap:8px;margin-top:18px;align-items:center}
+.ok{display:flex;gap:8px;align-items:center;color:var(--green-text);font-size:13px}
+.warnbox{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--orange-text)}
+.errbox{display:flex;gap:10px;align-items:center;border-radius:10px;padding:10px 12px;font-size:12.5px;background:color-mix(in srgb,var(--error) 10%,transparent);color:var(--red-text)}
+.table{border:1px solid var(--border-2);border-radius:12px;overflow:hidden}
+.tr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--border-1)}
+.tr:first-child{border-top:0}
+.tr .body small{display:block;color:var(--dim);font-size:12px}
+.radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dim);flex:none}
+.radio.on{border:5px solid var(--brand)}
+.switch{width:30px;height:18px;border-radius:9px;background:var(--selected);position:relative;flex:none;cursor:pointer}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:.15s}
+.switch.on{background:var(--success)}
+.switch.on::after{left:14px;background:#fff}
+.set-h{display:flex;align-items:center;margin:28px 0 8px;font-size:15px;font-weight:700}
+.set-h .btn{margin-left:auto;height:28px}
+
+.states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:900px;margin:0 auto}
+.state .btn{color:var(--label-1)}
+.state{border:1px solid var(--border-2);border-radius:14px;padding:18px;min-height:240px;display:flex;flex-direction:column}
+.state>label{font-size:11px;font-weight:700;color:var(--dim)}
+.state .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;color:var(--dim)}
+.state .center strong{color:var(--label-1);font-size:15px}
+.skel{height:40px;border-radius:9px;background:var(--faint);margin-top:10px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.only-narrow{display:none}
+.scrim{display:none}
+@container app (max-width:860px){
+  .nav{position:absolute;inset:0 auto 0 0;z-index:25;transform:translateX(-100%);transition:transform .18s;box-shadow:none}
+  .nav.open{transform:none;box-shadow:var(--shadow)}
+  .only-narrow{display:inline-flex}
+  .detail{position:absolute;inset:0 0 0 auto;z-index:20;width:min(420px,100%);box-shadow:var(--shadow)}
+  .scrim{display:block;position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.18)}
+  .head{padding:16px 16px 0}.scroll{padding:4px 8px 96px}
+  .search{width:34px}.search input,.search kbd{display:none}
+  .states{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="mock-bar">
+  <strong>「待办」设计稿</strong>
+  <div class="mock-group" data-ctl="screen">
+    <button data-v="today">今天</button><button data-v="project">项目 + 详情</button><button data-v="board">看板</button>
+    <button data-v="onboard">首次引导</button><button data-v="settings">设置</button><button data-v="states">状态画面</button>
+  </div>
+  <div class="mock-group" data-ctl="theme"><button data-v="light">浅色</button><button data-v="dark">深色</button></div>
+  <div class="mock-group" data-ctl="width"><button data-v="wide">宽窗口</button><button data-v="narrow">窄窗口</button></div>
+  <span class="mock-note">示例数据；可点清单行、圆圈、「多选」和左侧导航</span>
+</div>
+<div class="window">
+  <aside class="host" aria-label="DSH 侧边栏（示意）">
+    <b>DeepSeek Harness</b>
+    <div>＋ 新会话</div><div>插件</div>
+    <div class="on">待办<span class="badge">4</span></div>
+    <small>工作区</small><div>记账 App</div><div>官网</div><div>开源插件</div>
+  </aside>
+  <div class="app" id="app"></div>
+</div>
+
+<script>
+'use strict';
+const P = {
+  inbox:{name:'收件箱',c:'#6b7280'}, app:{name:'记账 App',c:'#3b82f6'},
+  web:{name:'官网',c:'#22c55e'}, plug:{name:'开源插件',c:'#a855f7'},
+};
+const REPO = {app:'bookkeeping', web:'website', plug:'dsh-plugins'};
+const PLANS = {v1:{name:'1.0 上线',p:'app',due:'1 月 20 日',left:23}, grow:{name:'开年拉新',p:'web',due:'1 月 31 日',left:34}};
+const T = (id,p,title,o={}) => ({id,p,title,status:'ready',...o});
+const tasks = [
+  T(12,'app','给内测用户发更新说明',{bucket:'overdue',date:'昨天',pri:1,plan:'v1',by:'AI 起草',steps:[1,3]}),
+  T(31,'app','回复应用商店的两条评论',{bucket:'overdue',date:'12/26',pri:2,by:'你做'}),
+  T(8,'inbox','续费域名和服务器',{bucket:'today',date:'今天',pri:1}),
+  T(27,'app','修复导出 CSV 时中文乱码',{bucket:'today',date:'今天',pri:0,status:'doing',plan:'v1',by:'AI 做'}),
+  T(5,'web','首页改版：首屏文案和截图',{bucket:'doing',date:'周四',status:'doing',plan:'grow',steps:[2,5]}),
+  T(19,'app','深色模式下统计图看不清',{bucket:'review',status:'review',by:'AI 做',plan:'v1'}),
+  T(22,'plug','支持拖动调整分类顺序',{bucket:'review',status:'review',by:'AI 做'}),
+  T(33,'app','写 1.0 版本的商店介绍',{bucket:'upcoming',date:'明天',pri:2,plan:'v1',by:'AI 起草'}),
+  T(34,'web','整理常见问题页面',{bucket:'upcoming',date:'周三',plan:'grow'}),
+  T(9,'inbox','给房东转房租',{bucket:'upcoming',date:'周五',pri:2,by:'你做'}),
+  T(35,'app','上线前检查隐私说明',{bucket:'upcoming',date:'1/4',pri:1,status:'blocked',plan:'v1'}),
+  T(10,'inbox','周末体检预约',{bucket:'nodate'}),
+  T(41,'plug','补一份英文说明文档',{bucket:'nodate',pri:3}),
+  T(42,'web','首页加载太慢',{bucket:'nodate',pri:2,plan:'grow'}),
+  T(50,'app','支持多币种记账',{bucket:'idea',status:'idea'}),
+  T(51,'app','桌面小组件',{bucket:'idea',status:'idea'}),
+  T(52,'plug','和日历同步',{bucket:'idea',status:'idea'}),
+  T(3,'app','内测版打包发给 10 个人',{bucket:'done',date:'12/24',status:'done',plan:'v1'}),
+  T(4,'web','域名解析切到新服务器',{bucket:'done',date:'12/22',status:'done',plan:'grow'}),
+];
+
+const state = {screen:'today',theme:'light',width:'wide',view:'today',mode:'list',sel:null,multi:false,picked:new Set(),navOpen:false,toast:null,pop:null,step:1,tested:false,inbox:'me/inbox'};
+
+const I = {
+  inbox:'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5', today:'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4M12 13v4',
+  next:'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4M9 15h6M13 13l2 2-2 2', all:'M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1',
+  idea:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1.2.9 2.1h5.2c0-.9.3-1.6.9-2.1A6 6 0 0 0 12 3z',
+  done:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.8 2.8L16 10', plan:'M5 21V4h12l-2 4 2 4H5',
+  gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',
+  plus:'M12 5v14M5 12h14', search:'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4', filter:'M4 6h16M7 12h10M10 18h4',
+  sort:'M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3', multi:'M4 6h7v7H4zM15 8h5M15 16h5M5.5 17.5l2 2 3.5-4',
+  check:'M5 12.5l4.5 4.5L19 7.5', close:'M6 6l12 12M18 6L6 18', spark:'M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z',
+  cal:'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', flag:'M5 21V4h13l-3 4.5L18 13H5', ext:'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5',
+  more:'M5 12h.01M12 12h.01M19 12h.01', menu:'M4 7h16M4 12h16M4 17h16', steps:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
+  copy:'M9 9h11v11H9zM5 15H4V4h11v1', warn:'M12 4l9 16H3zM12 10v4M12 17h.01', grip:'M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01',
+};
+const icon = (n,s=16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='more'||n==='grip'?2.6:1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const dot = k => `<i class="dot" style="--c:${P[k].c}"></i>`;
+
+const open = () => tasks.filter(t => t.status !== 'done' && t.status !== 'idea');
+const count = f => tasks.filter(f).length;
+const VIEWS = {
+  inbox:{title:'收件箱',sub:'个人待办，存在私有仓库 me/inbox'},
+  today:{title:'今天',sub:'12 月 28 日 周一'},
+  upcoming:{title:'即将到来',sub:'按日期排列'},
+  all:{title:'全部',sub:'所有未完成，含没有日期的'},
+  idea:{title:'想法',sub:'还没决定做不做'},
+  done:{title:'已完成',sub:'按完成时间倒序'},
+  plans:{title:'方案',sub:'跨天要做完的一组事'},
+};
+
+function sections(){
+  const v = state.view, b = n => tasks.filter(t => t.bucket === n);
+  if (v === 'today') return [['逾期',b('overdue'),'red'],['今天到期',b('today')],['进行中',b('doing')],['待验收',b('review')]];
+  if (v === 'upcoming') return ['明天','周三','周四','周五','1/4'].map(d => [({明天:'明天 · 12/29 周二',周三:'12/30 周三',周四:'12/31 周四',周五:'1/1 周五','1/4':'1/4 周一'})[d], open().filter(t => t.date === d)]);
+  if (v === 'idea') return [['想法',b('idea')]];
+  if (v === 'done') return [['上周',b('done')]];
+  if (v === 'inbox') return [['待办',open().filter(t => t.p === 'inbox')]];
+  if (v === 'all') return Object.keys(P).map(k => [P[k].name, open().filter(t => t.p === k)]);
+  if (P[v]) {
+    const mine = open().filter(t => t.p === v);
+    const groups = Object.entries(PLANS).filter(([,p]) => p.p === v).map(([id,p]) => [p.name, mine.filter(t => t.plan === id)]);
+    return [...groups, ['未归入方案', mine.filter(t => !t.plan)]];
+  }
+  return [];
+}
+
+function nav(){
+  const item = (v,ic,label,n,red) => `<button class="nav-item ${state.view===v?'on':''}" data-view="${v}">${ic}<span>${label}</span>${n?`<span class="n ${red?'red':''}">${n}</span>`:''}</button>`;
+  return `<nav class="nav ${state.navOpen?'open':''}" aria-label="待办导航">
+    <div class="nav-title">待办</div>
+    ${item('inbox',icon('inbox'),'收件箱',open().filter(t=>t.p==='inbox').length)}
+    ${item('today',icon('today'),'今天',count(t=>(t.bucket==='overdue'||t.bucket==='today')&&t.status!=='done'),true)}
+    ${item('upcoming',icon('next'),'即将到来')}
+    ${item('all',icon('all'),'全部',open().length)}
+    ${item('idea',icon('idea'),'想法',count(t=>t.status==='idea'))}
+    ${item('done',icon('done'),'已完成')}
+    ${item('plans',icon('plan'),'方案',Object.keys(PLANS).length)}
+    <div class="nav-head">项目<button aria-label="添加项目" data-go="settings">${icon('plus',14)}</button></div>
+    ${['app','web','plug'].map(k => item(k,dot(k),P[k].name,open().filter(t=>t.p===k).length)).join('')}
+    <div class="nav-foot"><button class="nav-item" data-go="settings">${icon('gear')}<span>设置</span></button></div>
+  </nav>`;
+}
+
+const STATUS = {doing:['进行中','green'],review:['待验收',''],blocked:['受阻','orange'],idea:['想法','']};
+function meta(t, hideProject){
+  const s = STATUS[t.status];
+  return [
+    hideProject ? '' : `<span>${dot(t.p)}${P[t.p].name}</span>`,
+    s && t.status !== 'idea' ? `<span class="tag ${s[1]}">${s[0]}</span>` : '',
+    t.plan && !hideProject ? `<span>${icon('plan',12)}${PLANS[t.plan].name}</span>` : '',
+    t.pri<2 ? `<span class="tag orange">P${t.pri}</span>` : '',
+    t.steps ? `<span>${icon('steps',12)}${t.steps[0]}/${t.steps[1]}</span>` : '',
+    t.by ? `<span>${t.by}</span>` : '',
+  ].join('');
+}
+const dateClass = t => t.bucket === 'overdue' ? 'red' : t.date === '今天' ? 'today' : '';
+
+function row(t){
+  const picked = state.picked.has(t.id);
+  const mark = state.multi
+    ? `<span class="box ${picked?'on':''}" role="checkbox" aria-checked="${picked}">${icon('check',11)}</span>`
+    : `<button class="check ${t.pri<2?'p'+t.pri:''} ${t.status==='done'?'done':''}" data-done="${t.id}" aria-label="标记完成：${t.title}">${icon('check',11)}</button>`;
+  return `<div class="row ${t.status==='done'?'closed':''} ${state.sel===t.id||picked?'sel':''}" data-row="${t.id}" tabindex="0">
+    ${mark}
+    <div class="body"><div class="name">${t.title}</div><div class="meta">${meta(t, !!P[state.view] && state.view!=='inbox')}</div></div>
+    ${t.date?`<span class="date ${dateClass(t)}">${t.date}</span>`:''}
+    ${state.multi||t.status==='done'?'':`<div class="acts"><button class="ib" title="改日期" aria-label="改日期">${icon('cal',14)}</button><button class="ib" title="交给 AI" aria-label="交给 AI">${icon('spark',14)}</button></div>`}
+  </div>`;
+}
+
+function list(){
+  if (state.view === 'plans') return Object.values(PLANS).map((p,i) => {
+    const [done,total] = i ? [4,11] : [7,15];
+    return `<button class="plan"><h3>${dot(p.p)}${p.name}<small>${P[p.p].name} · ${p.due}截止，还剩 ${p.left} 天</small></h3>
+      <div class="bar"><i style="width:${done/total*100}%"></i></div>
+      <div class="meta"><span>${done} / ${total}</span><span>下一步：${i?'首页改版：首屏文案和截图':'给内测用户发更新说明'}</span></div></button>`;
+  }).join('');
+  const html = sections().filter(s => s[1].length).map(([title,items,tone]) =>
+    `<section class="sec"><div class="sec-head ${tone||''}">${title}<span class="n">${items.length}</span></div>${items.map(row).join('')}</section>`).join('');
+  const n = count(t => t.bucket === 'nodate');
+  return (html || '<div class="hint">这里还没有待办</div>')
+    + (state.view === 'today' ? `<div class="hint">${icon('cal')}还有 ${n} 条没安排日期<span class="spacer"></span><span class="link" data-view="all">去安排</span></div>` : '');
+}
+
+function board(){
+  const scope = tasks.filter(t => P[state.view] ? t.p === state.view : true);
+  const lanes = [['ready','待办'],['doing','进行中'],['review','待验收'],['blocked','受阻'],['done','已完成']];
+  return `<div class="board">${lanes.map(([s,name]) => {
+    const items = scope.filter(t => t.status === s);
+    return `<section class="lane" data-lane="${s}"><div class="lane-head">${name}<span class="n">${items.length}</span>${s==='done'?'':`<button class="ib" aria-label="在${name}里新建">${icon('plus',14)}</button>`}</div>
+      ${items.slice(0,6).map(t => `<article class="card ${state.sel===t.id?'sel':''}" draggable="true" data-row="${t.id}">
+        <div>${t.title}</div>
+        <div class="meta"><span>${dot(t.p)}${P[t.p].name}</span>${t.date?`<span class="date ${dateClass(t)}">${t.date}</span>`:''}${t.steps?`<span>${icon('steps',12)}${t.steps[0]}/${t.steps[1]}</span>`:''}${t.pri<2?`<span class="tag orange">P${t.pri}</span>`:''}</div>
+      </article>`).join('')}${items.length>6?`<button class="ib more">还有 ${items.length-6} 条</button>`:''}</section>`;
+  }).join('')}</div>`;
+}
+
+function detail(){
+  const t = tasks.find(x => x.id === state.sel);
+  if (!t) return '';
+  const statusName = {ready:'待办',doing:'进行中',review:'待验收',blocked:'受阻',idea:'想法',done:'已完成'}[t.status];
+  const rich = t.id === 12;
+  return `<div class="scrim" data-close></div><aside class="detail" aria-label="待办详情">
+    <div class="d-head">${dot(t.p)}<span>${P[t.p].name} · #${t.id}</span><span class="spacer"></span>
+      <button class="ib" aria-label="在 Gitea 打开" title="在 Gitea 打开">${icon('ext')}</button>
+      <button class="ib" aria-label="更多" title="更多：不做">${icon('more')}</button>
+      <button class="ib" data-close aria-label="关闭">${icon('close')}</button></div>
+    <div class="d-body">
+      <div class="d-title"><button class="check ${t.pri<2?'p'+t.pri:''} ${t.status==='done'?'done':''}" data-done="${t.id}" aria-label="标记完成">${icon('check',11)}</button>
+        <textarea rows="1" aria-label="标题">${t.title}</textarea></div>
+      <dl class="props">
+        <dt>状态</dt><dd><button class="prop">${statusName}</button></dd>
+        <dt>日期</dt><dd><button class="prop ${t.bucket==='overdue'?'red':''}">${icon('cal',14)}${t.date?(t.bucket==='overdue'?t.date+'（逾期）':t.date):'添加日期'}</button></dd>
+        <dt>优先级</dt><dd><button class="prop">${icon('flag',14)}${t.pri===undefined?'无':'P'+t.pri}</button></dd>
+        <dt>方案</dt><dd><button class="prop">${t.plan?PLANS[t.plan].name:'无'}</button></dd>
+        <dt>谁来做</dt><dd><button class="prop">${t.by||'未指定'}</button></dd>
+      </dl>
+      <div class="h">说明<span class="link">编辑</span></div>
+      <p>${rich?'0.9 版修了导入和同步问题，告诉内测用户可以更新，并收一下反馈。':'点「编辑」可以直接改正文。'}</p>
+      ${rich?`<div class="h">步骤 1/3</div>
+      <label class="step on"><span class="check done">${icon('check',11)}</span><span>确认内测版本号</span></label>
+      <label class="step"><span class="check"></span><span>发到内测群</span></label>
+      <label class="step"><span class="check"></span><span>两天后汇总反馈</span></label>
+      <div class="h">可直接复制的话术</div>
+      <div class="copy">0.9 版已经可以更新啦：
+导入账单不再重复，多设备同步更快。
+用着哪里不顺，直接回我就行 🙏<button class="ib" title="复制" aria-label="复制">${icon('copy',14)}</button></div>`:''}
+      <div class="h">备注与记录</div>
+      <div class="note"><span class="avatar">AI</span><div><small>AI · 昨天 18:20</small>话术已起草，版本号还需要你确认。</div></div>
+      <div class="note"><span class="avatar">我</span><div><small>我 · 12/25 09:10</small>有两个用户反馈导入重复，发说明时提一下。</div></div>
+      <textarea class="ta" rows="2" placeholder="添加备注或进展…"></textarea>
+    </div>
+    <div class="d-foot"><button class="btn primary">${icon('spark',14)}交给 AI</button><button class="btn" data-done="${t.id}">${icon('check',14)}完成</button></div>
+  </aside>`;
+}
+
+function main(){
+  const v = VIEWS[state.view] || {title:P[state.view].name, sub:`me/${REPO[state.view]} · 本机 ~/code/${REPO[state.view]}`};
+  const canBoard = state.view === 'all' || P[state.view] && state.view !== 'inbox';
+  const isBoard = canBoard && state.mode === 'board';
+  const bar = state.multi
+    ? `<div class="float" role="toolbar">已选 ${state.picked.size} 条<span class="sep"></span><button>${icon('cal',14)}日期</button><button>${icon('flag',14)}优先级</button><button>状态</button><button>${icon('check',14)}完成</button><span class="sep"></span><button data-multi aria-label="退出多选">${icon('close',14)}</button></div>`
+    : state.toast ? `<div class="float" role="status">已完成「${state.toast.title}」<button data-undo>撤销</button></div>` : '';
+  return `<div class="main ${isBoard?'board-mode':''}">
+    <header class="head"><div class="col">
+      <div class="titlerow">
+        <button class="ib only-narrow" data-nav aria-label="打开导航">${icon('menu')}</button>
+        <div><h1>${v.title}</h1><div class="sub">${v.sub}</div></div><span class="spacer"></span>
+        <label class="search">${icon('search',14)}<input placeholder="搜索待办" aria-label="搜索待办"><kbd>/</kbd></label>
+        <button class="ib" title="筛选：项目、优先级、类型、谁来做" aria-label="筛选">${icon('filter')}</button>
+        <button class="ib" title="排序：日期、优先级、更新时间" aria-label="排序">${icon('sort')}</button>
+        ${isBoard||state.view==='plans'?'':`<button class="ib ${state.multi?'on':''}" data-multi title="多选" aria-label="多选">${icon('multi')}</button>`}
+        ${canBoard?`<div class="seg"><button class="${isBoard?'':'on'}" data-mode="list">清单</button><button class="${isBoard?'on':''}" data-mode="board">看板</button></div>`:''}
+      </div>
+      ${state.view==='done'||state.view==='plans'?'':`<div class="quick ${state.pop?'open':''}">
+        <div class="quick-line">${icon('plus')}<input id="quick" placeholder="添加待办，回车保存" aria-label="添加待办"><kbd>N</kbd></div>
+        <div class="quick-chips">
+          <button class="chipbtn" data-pop>${icon('cal',12)}日期</button>
+          <button class="chipbtn">${dot(P[state.view]?state.view:'inbox')}${P[P[state.view]?state.view:'inbox'].name}</button>
+          <button class="chipbtn">${icon('flag',12)}优先级</button><button class="chipbtn">${icon('plan',12)}方案</button>
+        </div>
+        ${state.pop?`<div class="pop" style="left:34px;top:74px"><button data-pick>今天<span>周一</span></button><button data-pick>明天<span>周二</span></button><button data-pick>下周一<span>1/4</span></button><button data-pick>选择日期…</button></div>`:''}
+      </div>`}
+    </div></header>
+    <div class="scroll"><div class="col">${isBoard?board():list()}</div></div>
+    ${bar}
+  </div>`;
+}
+
+function onboard(){
+  const names = ['连接 Gitea','选收件箱','选项目','准备仓库'], s = state.step;
+  const nextBtn = (label,dis) => `<button class="btn primary" data-step="${s+1}" ${dis?'disabled':''}>${label}</button>`;
+  const back = s>1 ? `<button class="btn" data-step="${s-1}">上一步</button>` : '';
+  let body = '';
+  if (s === 1) body = `
+    <label class="field"><span>名称</span><input value="我的 Gitea"></label>
+    <label class="field"><span>服务器地址</span><input value="https://git.example.com"></label>
+    <label class="field"><span>访问令牌</span><input type="password" value="example-token-value">
+      <small>在 Gitea「设置 → 应用 → 生成令牌」创建，权限选：issue 读写、repository 只读、user 只读。<span class="link">打开创建页面</span><br>令牌只保存在 DSH 的凭据库里，不写进配置文件。</small></label>
+    <div class="actions"><button class="btn" data-test>测试连接</button>${state.tested?`<span class="ok">${icon('done')}已连接，登录账号 bai</span>`:''}<span class="spacer"></span>${nextBtn('下一步',!state.tested)}</div>`;
+  if (s === 2) body = `
+    <p style="margin-bottom:12px">不属于任何项目的事（比如「给房东转房租」）记在收件箱里。选一个<b>私有</b>仓库来存放。</p>
+    <input class="inp" placeholder="搜索仓库" aria-label="搜索仓库" style="margin-bottom:10px">
+    <div class="table">${[['me/inbox','私有'],['me/notes','私有'],['me/website','公开']].map(([r,vis]) =>
+      `<div class="tr" data-inbox="${r}" style="cursor:pointer"><span class="radio ${state.inbox===r?'on':''}"></span><div class="body">${r}</div><span class="tag ${vis==='公开'?'orange':''}">${vis}</span></div>`).join('')}</div>
+    ${state.inbox==='me/website'?`<div class="warnbox" style="margin-top:10px">${icon('warn')}这是公开仓库，任何人都能看到里面的待办。建议换一个私有仓库。</div>`:''}
+    <p class="sub" style="margin-top:10px">没有合适的？<span class="link">去 Gitea 新建一个私有仓库</span>，回来后刷新。</p>
+    <div class="actions">${back}<span class="spacer"></span><button class="btn" data-step="3">跳过</button>${nextBtn('下一步')}</div>`;
+  if (s === 3) body = `
+    <input class="inp" placeholder="搜索仓库" aria-label="搜索仓库" style="margin-bottom:10px">
+    <div class="table">${[['me/bookkeeping','记账 App','~/code/bookkeeping',1,'app'],['me/website','官网','~/code/website',1,'web'],['me/dsh-plugins','开源插件','不关联本机目录',1,'plug'],['me/playground','playground','',0]].map(([r,n,dir,on,k]) =>
+      `<div class="tr"><span class="box ${on?'on':''}">${icon('check',11)}</span>${on?dot(k):''}<div class="body">${r}${on?`<small>显示名：${n}</small>`:''}</div>${on?`<select class="inp" style="width:210px" aria-label="本机目录"><option>${dir}</option><option>从 DSH 工作区选择…</option></select>`:''}</div>`).join('')}</div>
+    <p class="sub" style="margin-top:10px">本机目录用于「交给 AI」时在对应项目里开会话，可以以后再填。</p>
+    <div class="actions">${back}<span class="spacer"></span>已选 3 个项目${nextBtn('下一步')}</div>`;
+  if (s === 4) body = `
+    <p style="margin-bottom:12px">待办用标签记录状态、类型和优先级。下面这些仓库还缺少标签，<b>确认后才会写入</b>。</p>
+    <div class="table">${[['me/inbox','将新建 13 个标签'],['me/bookkeeping','已就绪'],['me/website','将新建 13 个标签'],['me/dsh-plugins','将新建 2 个标签']].map(([r,x]) =>
+      `<div class="tr"><div class="body">${r}<small>${x}</small></div>${x==='已就绪'?`<span class="ok">${icon('done')}</span>`:'<span class="link">查看明细</span>'}</div>`).join('')}</div>
+    <p class="sub" style="margin-top:10px">只新建标签，不改动已有工单。暂不处理的仓库只能查看。</p>
+    <div class="actions">${back}<span class="spacer"></span><button class="btn" data-go="today">暂不处理</button><button class="btn primary" data-go="today">确认并开始使用</button></div>`;
+  return `<div class="page"><div class="sheet"><h1>开始使用待办</h1><p class="lead">待办保存在你自己的 Gitea 里。连接一次，四步完成。</p>
+    <div class="steps">${names.map((n,i) => `<button class="${i+1===s?'on':i+1<s?'past':''}" data-step="${i+1}">${i+1}　${n}</button>`).join('')}</div>
+    <div class="panel">${body}</div></div></div>`;
+}
+
+function settings(){
+  return `<div class="page"><div class="sheet">
+    <button class="btn" data-go="today" style="margin-bottom:16px">← 返回待办</button>
+    <h1>设置</h1><p class="lead">改完立即生效，不用重启。</p>
+    <div class="set-h">服务器<button class="btn">${icon('plus',14)}添加</button></div>
+    <div class="table">
+      <div class="tr"><div class="body">我的 Gitea<small>https://git.example.com · 账号 bai · 令牌已设置</small></div><span class="ok">${icon('done',14)}正常</span><button class="btn">测试</button><button class="btn">更换令牌</button></div>
+      <div class="tr"><div class="body">公司 Gitea<small>http://gitea.corp.example · 账号 bai</small></div><span class="tag orange">令牌已失效</span><button class="btn">更换令牌</button><button class="ib" aria-label="更多">${icon('more')}</button></div>
+    </div>
+    <div class="set-h">项目<button class="btn">${icon('plus',14)}添加</button></div>
+    <div class="table">${[['app','me/bookkeeping','~/code/bookkeeping',1],['web','me/website','~/code/website',1],['plug','me/dsh-plugins','未关联本机目录',0]].map(([k,r,d,on]) =>
+      `<div class="tr"><span style="color:var(--dim);cursor:grab">${icon('grip')}</span>${dot(k)}<div class="body">${P[k].name}<small>${r} · ${d}</small></div><span class="switch ${on?'on':''}" data-switch role="switch" aria-checked="${!!on}" aria-label="启用 ${P[k].name}"></span><button class="btn">编辑</button></div>`).join('')}</div>
+    <p class="sub" style="margin-top:8px">移除项目只是从待办里拿掉，不会动仓库。停用后不显示，配置保留。</p>
+    <div class="set-h">收件箱</div>
+    <div class="table"><div class="tr">${icon('inbox')}<div class="body">me/inbox<small>我的 Gitea · 私有</small></div><button class="btn">更换</button></div></div>
+    <div class="set-h">偏好</div>
+    <label class="field"><span>时区</span><select><option>跟随系统（Asia/Shanghai）</option></select><small>决定「今天」和「逾期」怎么算。</small></label>
+  </div></div>`;
+}
+
+function states(){
+  const s = (label,body) => `<div class="state"><label>${label}</label>${body}</div>`;
+  return `<div class="page"><div class="states">
+    ${s('今天清空',`<div class="center"><span style="color:var(--success)">${icon('done',34)}</span><strong>今天的事做完了</strong>还有 3 条没安排日期，要现在看看吗？<button class="btn" data-view="all" data-go="today" style="margin-top:8px">去安排</button></div>`)}
+    ${s('读取中','<div class="skel"></div><div class="skel"></div><div class="skel"></div>')}
+    ${s('离线',`<div class="warnbox" style="margin-top:12px">${icon('warn')}<div>连不上 Gitea，显示的是 09:42 的数据，暂时不能修改。</div></div><div style="opacity:.5">${tasks.slice(0,2).map(t=>`<div class="row"><span class="check"></span><div class="body"><div class="name">${t.title}</div></div></div>`).join('')}</div><div class="center"><button class="btn">重试</button></div>`)}
+    ${s('令牌失效',`<div class="errbox" style="margin-top:12px">${icon('warn')}<div>「公司 Gitea」的令牌已失效，它的项目暂时读不到。</div></div><div class="center">其他项目照常使用。<button class="btn primary" data-go="settings" style="margin-top:8px">更换令牌</button></div>`)}
+    ${s('保存冲突',`<div class="warnbox" style="margin-top:12px">${icon('warn')}<div>这条待办刚在别处改过。已读到最新内容，你输入的文字还在下面，确认后再保存。</div></div><textarea class="ta" rows="3">发说明时提一下导入重复的问题</textarea><div class="actions"><span class="spacer"></span><button class="btn">放弃</button><button class="btn primary">再次保存</button></div>`)}
+    ${s('新项目还没有待办',`<div class="center">${icon('inbox',34)}<strong>这个项目还没有待办</strong><span>按 <kbd>N</kbd> 记第一条，或在会话里对 AI 说「记一条待办」。</span></div>`)}
+  </div></div>`;
+}
+
+const app = document.getElementById('app');
+let toastTimer;
+function render(){
+  document.documentElement.dataset.theme = state.theme;
+  document.body.classList.toggle('narrow', state.width === 'narrow');
+  document.querySelector('.host .badge').hidden = state.screen === 'onboard';
+  document.querySelector('.host .badge').textContent = count(t => (t.bucket === 'overdue' || t.bucket === 'today') && t.status !== 'done');
+  const scrollTop = app.querySelector('.scroll,.page')?.scrollTop || 0;
+  if (state.screen === 'onboard') app.innerHTML = onboard();
+  else if (state.screen === 'settings') app.innerHTML = settings();
+  else if (state.screen === 'states') app.innerHTML = states();
+  else app.innerHTML = nav() + (state.navOpen?'<div class="scrim" data-nav></div>':'') + main() + detail();
+  const sc = app.querySelector('.scroll,.page'); if (sc) sc.scrollTop = scrollTop;
+  for (const g of document.querySelectorAll('.mock-group')) {
+    const key = g.dataset.ctl;
+    for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.v === state[key]));
+  }
+}
+
+function go(screen){
+  Object.assign(state,{screen,multi:false,toast:null,pop:null,navOpen:false});
+  state.picked.clear();
+  if (screen === 'today') Object.assign(state,{view:'today',mode:'list',sel:null});
+  if (screen === 'project') Object.assign(state,{view:'app',mode:'list',sel:12});
+  if (screen === 'board') Object.assign(state,{view:'all',mode:'board',sel:null});
+  if (screen === 'onboard') Object.assign(state,{step:1,tested:false});
+  render();
+}
+
+function complete(id){
+  const t = tasks.find(x => x.id === id);
+  if (t.status === 'done') { t.status = t.prev?.status || 'ready'; t.bucket = t.prev?.bucket || 'nodate'; return render(); }
+  app.querySelector(`[data-row="${id}"]`)?.classList.add('gone');
+  app.querySelectorAll(`[data-done="${id}"]`).forEach(el => el.classList.add('done'));
+  setTimeout(() => {
+    t.prev = {status:t.status,bucket:t.bucket};
+    t.status = 'done'; t.bucket = 'done';
+    state.toast = t; if (state.sel === id) state.sel = null;
+    render();
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { state.toast = null; render(); }, 5000);
+  }, 650);
+}
+
+document.addEventListener('click', e => {
+  const el = s => e.target.closest(s);
+  const ctl = el('.mock-group button');
+  if (ctl) {
+    const key = ctl.parentElement.dataset.ctl;
+    if (key === 'screen') return go(ctl.dataset.v);
+    state[key] = ctl.dataset.v; return render();
+  }
+  if (el('[data-done]')) return complete(Number(el('[data-done]').dataset.done));
+  if (el('[data-undo]')) { const t = state.toast; t.status = t.prev.status; t.bucket = t.prev.bucket; state.toast = null; return render(); }
+  if (el('[data-view]')) {
+    Object.assign(state,{view:el('[data-view]').dataset.view,mode:'list',sel:null,multi:false,navOpen:false,pop:null,screen:el('[data-view]').dataset.view==='today'?'today':'project'});
+    state.picked.clear(); return render();
+  }
+  if (el('[data-go]')) return go(el('[data-go]').dataset.go);
+  if (el('[data-nav]')) { state.navOpen = !state.navOpen; return render(); }
+  if (el('[data-mode]')) { state.mode = el('[data-mode]').dataset.mode; state.sel = null; state.multi = false; return render(); }
+  if (el('[data-multi]')) { state.multi = !state.multi; state.picked.clear(); state.sel = null; state.toast = null; return render(); }
+  if (el('[data-pop]')) { state.pop = state.pop ? null : 'date'; return render(); }
+  if (el('[data-pick]')) { state.pop = null; return render(); }
+  if (el('[data-close]')) { state.sel = null; return render(); }
+  if (el('[data-test]')) { state.tested = true; return render(); }
+  if (el('[data-step]')) { state.step = Number(el('[data-step]').dataset.step); return render(); }
+  if (el('[data-inbox]')) { state.inbox = el('[data-inbox]').dataset.inbox; return render(); }
+  if (el('[data-switch]')) { const s = el('[data-switch]'); s.classList.toggle('on'); s.setAttribute('aria-checked', s.classList.contains('on')); return; }
+  if (el('.step')) { el('.step').classList.toggle('on'); const c = el('.step').querySelector('.check'); c.classList.toggle('done'); c.innerHTML = c.classList.contains('done') ? icon('check',11) : ''; e.preventDefault(); return; }
+  if (el('.acts')) return;
+  if (el('[data-row]')) {
+    const id = Number(el('[data-row]').dataset.row);
+    if (state.multi) state.picked.has(id) ? state.picked.delete(id) : state.picked.add(id);
+    else state.sel = id;
+    return render();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { state.sel = null; state.multi = false; state.pop = null; state.navOpen = false; state.picked.clear(); return render(); }
+  if (e.target.id === 'quick' && e.key === 'Enter' && !e.isComposing && e.target.value.trim()) {
+    const p = P[state.view] ? state.view : 'inbox';
+    const today = state.view === 'today';
+    tasks.push(T(100+tasks.length, p, e.target.value.trim().replace(/[<>&]/g,''), {bucket:today?'today':'nodate', date:today?'今天':undefined}));
+    render(); document.getElementById('quick').focus(); return;
+  }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === 'n') { e.preventDefault(); document.getElementById('quick')?.focus(); }
+  if (e.key === '/') { e.preventDefault(); app.querySelector('.search input')?.focus(); }
+});
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.row); });
+document.addEventListener('dragover', e => { const l = e.target.closest?.('.lane'); if (l) { e.preventDefault(); l.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const l = e.target.closest?.('.lane'); if (l && !l.contains(e.relatedTarget)) l.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const l = e.target.closest?.('.lane'); if (!l) return; e.preventDefault();
+  const t = tasks.find(x => x.id === Number(e.dataTransfer.getData('text/plain'))); if (!t) return;
+  t.status = l.dataset.lane; if (t.status === 'done') t.bucket = 'done'; else if (t.bucket === 'done') t.bucket = 'nodate';
+  render();
+});
+
+const q = new URLSearchParams(location.hash.slice(1));
+state.theme = q.get('theme') || 'light';
+state.width = q.get('width') || 'wide';
+go(q.get('screen') || 'today');
+if (q.get('multi')) { state.multi = true; state.picked = new Set([10,41,42]); state.view = 'all'; render(); }
+if (q.get('step')) { state.step = Number(q.get('step')); state.tested = true; render(); }
+if (q.get('sel')) { state.sel = Number(q.get('sel')); render(); }
+</script>
+</body>
+</html>
