@@ -10,7 +10,7 @@ const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format } = p
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-task-board');
-  assert.deepEqual(plugin.inject, ['slots', 'layout', 'locale', 'uiWorkspace']);
+  assert.deepEqual(plugin.inject, ['slots', 'locale', 'uiWorkspace']);
 });
 
 test('勾选序号与 tasks.py 一致：跳过代码块里的勾选框', () => {

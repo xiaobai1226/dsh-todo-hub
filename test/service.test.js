@@ -104,6 +104,28 @@ test('重复点击只执行一次，写操作串行，写完丢弃缓存', async
   assert.equal(calls.filter((c) => c.args[0] === 'overview').length, 2);
 });
 
+test('读取途中发生写操作时，不把写之前的数据交给页面', async () => {
+  let version = 'old';
+  let release;
+  let reads = 0;
+  const { run } = fakeRun({
+    overview: async () => {
+      reads += 1;
+      const seen = version;
+      if (reads === 2) await new Promise((resolve) => { release = resolve; });
+      return JSON.stringify({ projects, version: seen });
+    },
+    close: () => { version = 'new'; return 'ok'; },
+  });
+  const service = createService({ run });
+  await service.overview();
+  const polling = service.overview({ fresh: true });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await service.act({ action: 'done', repo: 'me/app', number: 1 });
+  release();
+  assert.equal((await polling).data.version, 'new');
+});
+
 test('写失败后下一个写操作照常执行', async () => {
   const { run } = fakeRun({
     close: (args) => {
