@@ -1,88 +1,195 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-task-board',
+  id: 'dsh-todo-hub',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const { useState, useEffect, useRef, useSyncExternalStore } = React;
+    const { useState, useEffect, useRef, useSyncExternalStore, useContext, createContext, Fragment } = React;
 
-    const NS = 'dsh-task-board';
-    const PANEL = 'task-board';
-    const API = 'dsh-task-board/api';
+    const NS = 'dsh-todo-hub';
+    const PANEL = 'todo-hub';
+    const API = 'dsh-todo-hub/api';
     const PAGE_POLL = 60_000;
     const BADGE_POLL = 300_000;
+    const INBOX = 'inbox';
 
     // ---------------------------------------------------------------- 文案
     const zh = {
-      title: '推进台', today: '今天', plans: '方案', board: '看板', allProjects: '全部项目',
-      refresh: '刷新', add: '记一条', cancel: '取消', save: '保存', close: '关闭', back: '返回方案',
-      summary: '今天 {today} 件，逾期 {overdue} 件', allClear: '今天没有到期的事',
-      overdue: '逾期', dueToday: '今天到期', doing: '进行中', upcoming: '接下来 7 天', review: '待验收',
-      show: '展开', hide: '收起', askAi: '交给 AI', openGitea: '在 Gitea 打开', done: '完成', reopen: '重新打开',
-      markDone: '标记完成', markUndone: '撤销完成', by_me: '你做', by_ai: 'AI 做', by_both: 'AI 起草',
-      st_idea: '待评估', st_ready: '待办', st_: '待办', st_doing: '进行中', st_review: '待验收',
-      st_blocked: '受阻', st_done: '已完成', st_wontdo: '不做',
-      late: '晚 {n} 天', todayShort: '今天', tomorrow: '明天', noDue: '无日期', weekday: '周{w}',
-      nextLine: '下一步：{title}', showMore: '展开其余 {n} 条', aiFailed: '没能交给 AI：{reason}', dismiss: '知道了',
-      noProject: '没有可用的项目',
-      daysLeft: '还剩 {n} 天', lastDay: '今天截止', expired: '已过期 {n} 天', progress: '{done} / {total}',
-      next: '下一步', blockedCount: '受阻 {n}', overdueCount: '逾期 {n}', others: '未归入方案',
-      showDone: '显示已完成', planGoal: '目标与口径', status: '状态', due: '截止日期', clearDue: '清除日期',
-      comments: '备注', addNote: '补充一条备注或进展…', noBody: '（没有正文）', copy: '复制', copied: '已复制',
-      newTitle: '要记什么？', project: '项目', loading: '读取中', retry: '重试',
-      stale: '连不上 Gitea，显示的是 {time} 的数据，暂时不能修改。', staleEmpty: '读不到数据：{reason}',
-      projectFailed: '{name} 读取失败：{reason}', conflict: '内容在别处改过了，已刷新', saved: '已保存',
-      created: '已记下', failed: '没有保存：{reason}', emptyToday: '今天清空了', emptyTodayHint: '接下来的安排在「方案」里。',
-      emptyPlans: '还没有方案', emptyPlansHint: '在任意会话里对 AI 说「把这个放进推进台」。',
-      emptyColumn: '空', showAll: '显示全部 {n} 条', copyFailed: '复制失败',
-      aiPrompt: '处理推进台待办 {repo}#{number}「{title}」（项目 {project}）。\n先用 project-tasks 读这条待办（--repo {repo} show {number}），按里面的步骤帮我推进：能由你做的直接准备好，需要我亲自做的告诉我怎么做。对外发布、发消息由我来。',
-      weekdays: '日,一,二,三,四,五,六', dateLong: '{m}月{d}日 周{w}',
+      title: '待办', inbox: '收件箱', today: '今天', upcoming: '即将到来', all: '全部', idea: '想法', done: '已完成', plans: '方案',
+      projects: '项目', settings: '设置', addProject: '添加项目', openNav: '打开导航', close: '关闭', back: '返回', cancel: '取消', save: '保存',
+      inboxSub: '个人待办，存在 {repo}', upcomingSub: '按日期排列', allSub: '所有未完成，含没有日期的', ideaSub: '还没决定做不做',
+      doneSub: '按完成时间倒序', plansSub: '跨天要做完的一组事', projectSub: '{repo} · {dir}', noDir: '未关联本机目录',
+      search: '搜索待办', filter: '筛选', sort: '排序', multi: '多选', list: '清单', boardView: '看板', refresh: '刷新',
+      anyProject: '全部项目', priority: '优先级', type: '类型', actor: '谁来做', any: '不限', clearFilters: '清除筛选',
+      sort_due: '按日期', sort_priority: '按优先级', sort_updated: '按更新时间',
+      quick: '添加待办，回车保存', quickIdea: '记一个想法，回车保存', quickNone: '还没有可写入的项目',
+      date: '日期', project: '项目', plan: '方案', none: '无', noPlan: '不归入方案', tomorrow: '明天', nextMonday: '下周一', pickDate: '选择日期', clearDate: '清除日期',
+      yesterday: '昨天', weekday: '周{w}', weekdays: '日,一,二,三,四,五,六', dateLong: '{m} 月 {d} 日 周{w}', monthDay: '{m} 月 {d} 日',
+      overdue: '逾期', dueToday: '今天到期', doing: '进行中', review: '待验收', loose: '未归入方案', noDate: '无日期', todo: '待办', searchResult: '搜索结果',
+      thisWeek: '本周', earlier: '更早', confirm: '确定',
+      st_idea: '想法', st_ready: '待办', st_: '待办', st_doing: '进行中', st_review: '待验收', st_blocked: '受阻', st_done: '已完成', st_wontdo: '不做',
+      by_me: '你做', by_ai: 'AI 做', by_both: 'AI 起草', by_none: '未指定', type_feature: '需求', type_bug: '缺陷', type_task: '事项',
+      markDone: '标记完成', reopen: '重新打开', changeDate: '改日期', askAi: '交给 AI', openGitea: '在 Gitea 打开', more: '更多', wontdo: '不做', finish: '完成',
+      undated: '还有 {n} 条没安排日期', arrange: '去安排', emptyHere: '这里还没有待办', emptyProject: '按 N 记第一条，或在会话里对 AI 说「记一条待办」。',
+      todayDone: '今天的事做完了', todayDoneHint: '接下来的安排在「即将到来」里。', showMore: '还有 {n} 条', emptyIdea: '想到什么先记在这里，决定做了再改成待办。',
+      completed: '已完成「{title}」', markedWontdo: '已标记不做「{title}」', undo: '撤销', saved: '已保存', created: '已记下', createdIn: '已记到「{name}」',
+      conflict: '内容在别处改过了，已刷新', failed: '没有保存：{reason}', aiFailed: '没能交给 AI：{reason}', copyFailed: '复制失败', dismiss: '知道了',
+      selected: '已选 {n} 条', status: '状态', exitMulti: '退出多选', batchOk: '已修改 {n} 条', batchFail: '{n} 条没改成：{titles}', selectItem: '选择：{title}',
+      description: '说明', edit: '编辑', noBody: '没有说明', steps: '步骤 {done}/{total}', notes: '备注与记录', addNote: '添加备注或进展…', addNoteButton: '添加',
+      copy: '复制', copied: '已复制', loading: '读取中', retry: '重试', titleLabel: '标题', bodyLabel: '正文', due: '日期', overdueMark: '{date}（逾期）', addDate: '添加日期',
+      draftKept: '这条刚在别处改过。已读到最新内容，你输入的文字还在，确认后再保存。',
+      aiAuthor: 'AI', aiResult: 'AI 结果', readOnly: '这个仓库还没准备好，只能查看。', goPrepare: '去准备',
+      stale: '连不上服务器，显示的是 {time} 的数据，暂时不能修改。', staleReason: '读取失败：{reason}。显示的是 {time} 的数据，暂时不能修改。', staleEmpty: '读不到数据：{reason}', openSettings: '打开设置',
+      projectFailed: '{name}：{reason}', daysLeft: '还剩 {n} 天', lastDay: '今天截止', expired: '已过期 {n} 天', planDue: '{date}截止',
+      next: '下一步：{title}', blockedCount: '受阻 {n}', overdueCount: '逾期 {n}', showDone: '显示已完成', planGoal: '目标与说明',
+      emptyPlans: '还没有方案', emptyPlansHint: '在会话里对 AI 说「给某项目建一个方案」。',
+      move: '移动到', laneMore: '还有 {n} 条', laneAdd: '在「{name}」里新建', laneEmpty: '空',
+      aiPrompt: '处理这条待办：{project} #{number}「{title}」。\n先用 todo_hub_read（view=task, project={repo}, number={number}）读内容，按里面的步骤帮我推进：能由你做的直接准备好，需要我亲自做的告诉我怎么做。对外发布、发消息由我来。进展用 todo_hub_write 写回。',
+      // 引导和设置
+      welcome: '开始使用待办', welcomeLead: '待办保存在你自己的 Gitea 里。连接一次，四步完成。',
+      step1: '连接 Gitea', step2: '选收件箱', step3: '选项目', step4: '准备仓库', nextStep: '下一步', prevStep: '上一步', skip: '跳过', later: '暂不处理', start: '确认并开始使用', finishNow: '开始使用',
+      serverName: '名称', serverUrl: '服务器地址', token: '访问令牌', tokenKeep: '不填就继续用现在的令牌',
+      tokenHelp: '在 Gitea「设置 → 应用 → 生成令牌」创建。仓库和组织访问范围选「全部」，权限选：issue 读写、repository 只读、user 只读。',
+      tokenStore: '令牌只保存在 DSH 的凭据库里，不写进配置文件。', openTokenPage: '打开创建页面', testConn: '测试连接', connected: '已连接，登录账号 {user}',
+      insecure: '这个地址用的是 http，令牌会明文传输。', defaultServerName: '我的 Gitea', testing: '连接中…', saving: '保存中…',
+      inboxHelp: '不属于任何项目的事（比如「给房东转房租」）记在收件箱里。选一个私有仓库来存放。', searchRepo: '搜索仓库', private: '私有', public: '公开',
+      publicWarn: '这是公开仓库，任何人都能看到里面的待办。建议换一个私有仓库。', noRepo: '没有找到仓库', newRepo: '去 Gitea 新建一个仓库', reload: '刷新列表',
+      displayName: '显示名', localDir: '本机目录', noLocalDir: '不关联本机目录', dirHelp: '本机目录用于「交给 AI」时在对应项目里开会话，可以以后再填。',
+      pickedCount: '已选 {n} 个项目', prepareHelp: '待办用标签记录状态、类型和优先级。缺标签的仓库，确认后才会写入。只新建标签，不改动已有待办。',
+      willCreate: '将新建或调整 {n} 个标签', isReady: '已就绪', checking: '检查中…', showDetail: '查看明细', hideDetail: '收起',
+      settingsLead: '改完立即生效，不用重启。', backToTodo: '返回待办', servers: '服务器', add: '添加', test: '测试', editServer: '编辑', remove: '移除', confirmRemove: '确认移除？',
+      account: '账号 {user}', tokenSet: '令牌已设置', tokenMissing: '没有令牌', tokenBad: '令牌已失效', ok: '正常', unreachable: '连不上',
+      addServerFirst: '先添加一台服务器。', chooseServer: '服务器', repoLabel: '仓库', color: '颜色', enabled: '启用 {name}', prepare: '准备仓库', reorder: '拖动或按上下键调整顺序：{name}',
+      removeNote: '移除项目只是从待办里拿掉，不会动仓库。停用后不显示，配置保留。', change: '更换', choose: '选择', noInbox: '还没有设置收件箱',
+      preferences: '偏好', timeZone: '时区', followSystem: '跟随系统（{zone}）', zoneHelp: '决定「今天」和「逾期」怎么算。',
+      configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
     };
     const en = {
-      title: 'Task board', today: 'Today', plans: 'Plans', board: 'Board', allProjects: 'All projects',
-      refresh: 'Refresh', add: 'Add', cancel: 'Cancel', save: 'Save', close: 'Close', back: 'Back to plans',
-      summary: '{today} due today, {overdue} overdue', allClear: 'Nothing due today',
-      overdue: 'Overdue', dueToday: 'Due today', doing: 'In progress', upcoming: 'Next 7 days', review: 'To review',
-      show: 'Show', hide: 'Hide', askAi: 'Hand to AI', openGitea: 'Open in Gitea', done: 'Done', reopen: 'Reopen',
-      markDone: 'Mark done', markUndone: 'Mark not done', by_me: 'You', by_ai: 'AI', by_both: 'AI drafts',
-      st_idea: 'Idea', st_ready: 'To do', st_: 'To do', st_doing: 'In progress', st_review: 'To review',
-      st_blocked: 'Blocked', st_done: 'Done', st_wontdo: 'Won’t do',
-      late: '{n}d late', todayShort: 'Today', tomorrow: 'Tomorrow', noDue: 'No date', weekday: '{w}',
-      nextLine: 'Next: {title}', showMore: 'Show {n} more', aiFailed: 'Could not hand to AI: {reason}', dismiss: 'Dismiss',
-      noProject: 'No project available',
-      daysLeft: '{n} days left', lastDay: 'Due today', expired: '{n} days past', progress: '{done} / {total}',
-      next: 'Next', blockedCount: '{n} blocked', overdueCount: '{n} overdue', others: 'Not in a plan',
-      showDone: 'Show completed', planGoal: 'Goals and messaging', status: 'Status', due: 'Due date', clearDue: 'Clear date',
-      comments: 'Notes', addNote: 'Add a note or progress…', noBody: '(No description)', copy: 'Copy', copied: 'Copied',
-      newTitle: 'What needs doing?', project: 'Project', loading: 'Loading', retry: 'Retry',
-      stale: 'Gitea is unreachable. Showing data from {time}; editing is off.', staleEmpty: 'Cannot read data: {reason}',
-      projectFailed: '{name} failed: {reason}', conflict: 'Changed elsewhere. Refreshed.', saved: 'Saved',
-      created: 'Added', failed: 'Not saved: {reason}', emptyToday: 'All clear for today', emptyTodayHint: 'See Plans for what is next.',
-      emptyPlans: 'No plans yet', emptyPlansHint: 'Tell the AI in any session to add it to the task board.',
-      emptyColumn: 'Empty', showAll: 'Show all {n}', copyFailed: 'Copy failed',
-      aiPrompt: 'Work on task board item {repo}#{number} "{title}" (project {project}).\nRead it with project-tasks (--repo {repo} show {number}) and move it forward: prepare what you can, and tell me how to do the parts only I can do. I will publish and send messages myself.',
-      weekdays: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat', dateLong: '{w} {m}/{d}',
+      title: 'To-do', inbox: 'Inbox', today: 'Today', upcoming: 'Upcoming', all: 'All', idea: 'Ideas', done: 'Completed', plans: 'Plans',
+      projects: 'Projects', settings: 'Settings', addProject: 'Add project', openNav: 'Open navigation', close: 'Close', back: 'Back', cancel: 'Cancel', save: 'Save',
+      inboxSub: 'Personal to-dos, stored in {repo}', upcomingSub: 'By date', allSub: 'Everything open, including undated', ideaSub: 'Not decided yet',
+      doneSub: 'Most recently completed first', plansSub: 'Work that spans several days', projectSub: '{repo} · {dir}', noDir: 'no local folder',
+      search: 'Search', filter: 'Filter', sort: 'Sort', multi: 'Select', list: 'List', boardView: 'Board', refresh: 'Refresh',
+      anyProject: 'All projects', priority: 'Priority', type: 'Type', actor: 'Who', any: 'Any', clearFilters: 'Clear filters',
+      sort_due: 'By date', sort_priority: 'By priority', sort_updated: 'By last update',
+      quick: 'Add a to-do, press Enter', quickIdea: 'Note an idea, press Enter', quickNone: 'No writable project yet',
+      date: 'Date', project: 'Project', plan: 'Plan', none: 'None', noPlan: 'No plan', tomorrow: 'Tomorrow', nextMonday: 'Next Monday', pickDate: 'Pick a date', clearDate: 'Clear date',
+      yesterday: 'Yesterday', weekday: '{w}', weekdays: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat', dateLong: '{w} {m}/{d}', monthDay: '{m}/{d}',
+      overdue: 'Overdue', dueToday: 'Due today', doing: 'In progress', review: 'To review', loose: 'Not in a plan', noDate: 'No date', todo: 'To do', searchResult: 'Search results',
+      thisWeek: 'This week', earlier: 'Earlier', confirm: 'Set',
+      st_idea: 'Idea', st_ready: 'To do', st_: 'To do', st_doing: 'In progress', st_review: 'To review', st_blocked: 'Blocked', st_done: 'Done', st_wontdo: 'Won’t do',
+      by_me: 'You', by_ai: 'AI', by_both: 'AI drafts', by_none: 'Unassigned', type_feature: 'Feature', type_bug: 'Bug', type_task: 'Task',
+      markDone: 'Mark done', reopen: 'Reopen', changeDate: 'Change date', askAi: 'Hand to AI', openGitea: 'Open in Gitea', more: 'More', wontdo: 'Won’t do', finish: 'Done',
+      undated: '{n} items have no date', arrange: 'Schedule them', emptyHere: 'Nothing here yet', emptyProject: 'Press N to add one, or ask the AI in any session.',
+      todayDone: 'All clear for today', todayDoneHint: 'See Upcoming for what is next.', showMore: '{n} more', emptyIdea: 'Park ideas here; turn them into to-dos later.',
+      completed: 'Completed “{title}”', markedWontdo: 'Marked won’t do “{title}”', undo: 'Undo', saved: 'Saved', created: 'Added', createdIn: 'Added to {name}',
+      conflict: 'Changed elsewhere. Refreshed.', failed: 'Not saved: {reason}', aiFailed: 'Could not hand to AI: {reason}', copyFailed: 'Copy failed', dismiss: 'Dismiss',
+      selected: '{n} selected', status: 'Status', exitMulti: 'Stop selecting', batchOk: '{n} updated', batchFail: '{n} failed: {titles}', selectItem: 'Select: {title}',
+      description: 'Description', edit: 'Edit', noBody: 'No description', steps: 'Steps {done}/{total}', notes: 'Notes', addNote: 'Add a note or progress…', addNoteButton: 'Add',
+      copy: 'Copy', copied: 'Copied', loading: 'Loading', retry: 'Retry', titleLabel: 'Title', bodyLabel: 'Description', due: 'Date', overdueMark: '{date} (overdue)', addDate: 'Add date',
+      draftKept: 'This changed elsewhere. The latest version is loaded and your text is kept; check it and save again.',
+      aiAuthor: 'AI', aiResult: 'AI result', readOnly: 'This repository is not prepared yet, so it is read-only.', goPrepare: 'Prepare',
+      stale: 'Server unreachable. Showing data from {time}; editing is off.', staleReason: 'Reading failed: {reason}. Showing data from {time}; editing is off.', staleEmpty: 'Cannot read data: {reason}', openSettings: 'Open settings',
+      projectFailed: '{name}: {reason}', daysLeft: '{n} days left', lastDay: 'Due today', expired: '{n} days past', planDue: 'Due {date}',
+      next: 'Next: {title}', blockedCount: '{n} blocked', overdueCount: '{n} overdue', showDone: 'Show completed', planGoal: 'Goals and notes',
+      emptyPlans: 'No plans yet', emptyPlansHint: 'Ask the AI in any session to create a plan.',
+      move: 'Move to', laneMore: '{n} more', laneAdd: 'Add to {name}', laneEmpty: 'Empty',
+      aiPrompt: 'Work on this to-do: {project} #{number} "{title}".\nRead it with todo_hub_read (view=task, project={repo}, number={number}) and move it forward: prepare what you can, and tell me how to do the parts only I can do. I will publish and send messages myself. Write progress back with todo_hub_write.',
+      welcome: 'Set up To-do', welcomeLead: 'Your to-dos live in your own Gitea. Connect once, four steps.',
+      step1: 'Connect Gitea', step2: 'Pick an inbox', step3: 'Pick projects', step4: 'Prepare', nextStep: 'Next', prevStep: 'Back', skip: 'Skip', later: 'Not now', start: 'Confirm and start', finishNow: 'Start',
+      serverName: 'Name', serverUrl: 'Server URL', token: 'Access token', tokenKeep: 'Leave empty to keep the current token',
+      tokenHelp: 'Create it in Gitea under Settings → Applications. Allow all repositories and organisations, with: issue read and write, repository read, user read.',
+      tokenStore: 'The token is kept only in the DSH credential store.', openTokenPage: 'Open token page', testConn: 'Test connection', connected: 'Connected as {user}',
+      insecure: 'This address uses http, so the token is sent unencrypted.', defaultServerName: 'My Gitea', testing: 'Connecting…', saving: 'Saving…',
+      inboxHelp: 'Things that belong to no project go to the inbox. Pick a private repository for it.', searchRepo: 'Search repositories', private: 'Private', public: 'Public',
+      publicWarn: 'This repository is public: anyone can read the to-dos in it. Prefer a private one.', noRepo: 'No repository found', newRepo: 'Create one in Gitea', reload: 'Reload',
+      displayName: 'Display name', localDir: 'Local folder', noLocalDir: 'No local folder', dirHelp: '“Hand to AI” starts a session in this folder. You can set it later.',
+      pickedCount: '{n} projects selected', prepareHelp: 'Status, type and priority are stored as labels. Repositories that are missing some are only written to after you confirm. Existing items are not changed.',
+      willCreate: '{n} labels to create or adjust', isReady: 'Ready', checking: 'Checking…', showDetail: 'Details', hideDetail: 'Hide',
+      settingsLead: 'Changes apply immediately.', backToTodo: 'Back', servers: 'Servers', add: 'Add', test: 'Test', editServer: 'Edit', remove: 'Remove', confirmRemove: 'Confirm removal?',
+      account: 'as {user}', tokenSet: 'token set', tokenMissing: 'no token', tokenBad: 'Token rejected', ok: 'OK', unreachable: 'Unreachable',
+      addServerFirst: 'Add a server first.', chooseServer: 'Server', repoLabel: 'Repository', color: 'Color', enabled: 'Enable {name}', prepare: 'Prepare', reorder: 'Drag or use arrow keys to reorder {name}',
+      removeNote: 'Removing a project only takes it off this list; the repository is untouched. Disabled projects are hidden.', change: 'Change', choose: 'Choose', noInbox: 'No inbox yet',
+      preferences: 'Preferences', timeZone: 'Time zone', followSystem: 'System ({zone})', zoneHelp: 'Decides what counts as today and overdue.',
+      configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
     };
 
-    function format(template, params) {
-      return String(template).replace(/\{(\w+)\}/g, (all, key) => (params && key in params ? params[key] : all));
-    }
+    const format = (template, params) =>
+      String(template).replace(/\{(\w+)\}/g, (all, key) => (params && key in params ? params[key] : all));
 
     // ---------------------------------------------------------------- 纯函数
     const dayNumber = (iso) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
     const daysBetween = (from, to) => dayNumber(to) - dayNumber(from);
+    const addDays = (iso, n) => new Date((dayNumber(iso) + n) * 86_400_000).toISOString().slice(0, 10);
     const weekdayOf = (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+    const mondayOf = (iso) => addDays(iso, -((weekdayOf(iso) + 6) % 7));
     const shortDate = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 
-    function mondayOf(iso) {
-      const day = dayNumber(iso) - ((weekdayOf(iso) + 6) % 7);
-      return new Date(day * 86_400_000).toISOString().slice(0, 10);
+    const isOpen = (task) => task.state === 'open';
+    const isActive = (task) => task.state === 'open' && task.status !== 'idea';
+
+    function matches(task, filters) {
+      if (filters.project && task.projectId !== filters.project) return false;
+      if (filters.priority && task.priority !== filters.priority) return false;
+      if (filters.type && task.type !== filters.type) return false;
+      if (filters.by && task.by !== filters.by) return false;
+      return true;
     }
 
-    function addDays(iso, n) {
-      return new Date((dayNumber(iso) + n) * 86_400_000).toISOString().slice(0, 10);
+    const COMPARE = {
+      due: (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.priority || 'P9').localeCompare(b.priority || 'P9') || a.number - b.number,
+      priority: (a, b) => (a.priority || 'P9').localeCompare(b.priority || 'P9') || (a.due || '9999').localeCompare(b.due || '9999') || a.number - b.number,
+      updated: (a, b) => (b.updated || '').localeCompare(a.updated || ''),
+    };
+
+    /** 当前视图要显示的分组。title 为 [文案键, 参数] 或字符串。 */
+    function sectionsFor(view, data, { filters, sort, query }) {
+      const byKey = new Map(data.tasks.map((task) => [task.key, task]));
+      const compare = COMPARE[sort] || COMPARE.due;
+      const pick = (list) => list.filter((task) => matches(task, filters)).sort(compare);
+      const section = (id, title, list, tone) => ({ id, title, tone, tasks: list });
+      const needle = (query || '').trim().toLowerCase();
+      if (needle) {
+        return [section('search', ['searchResult'], pick(data.tasks.filter((t) => t.title.toLowerCase().includes(needle))))].filter((s) => s.tasks.length);
+      }
+      const byProject = (list) => data.projects.map((p) => section(p.id, p.name, pick(list.filter((t) => t.projectId === p.id))));
+      let out;
+      if (view === 'today') {
+        const bucket = (name) => pick((data.buckets[name] || []).map((key) => byKey.get(key)).filter((t) => t && isOpen(t)));
+        out = [section('overdue', ['overdue'], bucket('overdue'), 'red'), section('today', ['dueToday'], bucket('today')),
+          section('doing', ['doing'], bucket('doing')), section('review', ['review'], bucket('review'))];
+      } else if (view === 'upcoming') {
+        const later = pick(data.tasks.filter((t) => isActive(t) && t.due && t.due > data.today));
+        const days = [...new Set(later.map((t) => t.due))].sort();
+        out = days.map((day) => section(day, ['day', day], later.filter((t) => t.due === day)));
+      } else if (view === 'all') {
+        out = byProject(data.tasks.filter(isActive));
+      } else if (view === 'idea') {
+        out = byProject(data.tasks.filter((t) => isOpen(t) && t.status === 'idea'));
+      } else if (view === 'done') {
+        const closed = data.tasks.filter((t) => !isOpen(t) && matches(t, filters))
+          .sort((a, b) => (b.closedAt || '').localeCompare(a.closedAt || ''));
+        const week = mondayOf(data.today);
+        out = [section('today', ['today'], closed.filter((t) => t.closed === data.today)),
+          section('week', ['thisWeek'], closed.filter((t) => t.closed !== data.today && t.closed >= week)),
+          section('older', ['earlier'], closed.filter((t) => !(t.closed >= week)))];
+      } else {
+        const mine = data.tasks.filter((t) => t.projectId === view && isActive(t));
+        const plans = data.plans.filter((p) => p.projectId === view && p.state === 'open');
+        const inPlan = new Set(plans.map((p) => p.id));
+        out = plans.map((p) => section(`plan-${p.id}`, p.title, pick(mine.filter((t) => t.plan?.id === p.id))));
+        out.push(section('loose', [plans.length ? 'loose' : 'todo'], pick(mine.filter((t) => !t.plan || !inPlan.has(t.plan.id)))));
+      }
+      return out.filter((s) => s.tasks.length);
     }
 
-    /** 与 tasks.py 的 checklist() 同一套规则，勾选序号才能对上。 */
+    const LANES = ['ready', 'doing', 'review', 'blocked', 'done'];
+    const laneOf = (task) => {
+      if (task.state !== 'open') return task.status === 'done' ? 'done' : null;
+      if (task.status === 'idea') return null;
+      return task.status || 'ready';
+    };
+
+    /** 与服务端 checklist() 同一套规则，勾选序号才能对上。 */
     const CHECK_LINE = /^(\s*[-*] \[)([ xX])(\] )(.*)$/;
 
     function parseMarkdown(source) {
@@ -167,23 +274,14 @@ window.__ModuleLoader__.load({
       return parts;
     }
 
-    function inline(text) {
-      return parseInline(text).map((part, key) => {
-        if (part.type === 'code') return h('code', { key }, part.text);
-        if (part.type === 'strong') return h('strong', { key }, part.text);
-        if (part.type === 'link') return h('a', { key, href: part.href, target: '_blank', rel: 'noreferrer' }, part.text);
-        return part.text;
-      });
-    }
+    const inline = (text) => parseInline(text).map((part, key) => {
+      if (part.type === 'code') return h('code', { key }, part.text);
+      if (part.type === 'strong') return h('strong', { key }, part.text);
+      if (part.type === 'link') return h('a', { key, href: part.href, target: '_blank', rel: 'noreferrer' }, part.text);
+      return part.text;
+    });
 
     // ---------------------------------------------------------------- 数据
-    class ApiError extends Error {
-      constructor(message, status) {
-        super(message);
-        this.status = status;
-      }
-    }
-
     async function api(path, body) {
       let response;
       try {
@@ -191,15 +289,18 @@ window.__ModuleLoader__.load({
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
         });
       } catch (error) {
-        throw new ApiError(error.message, 0);
+        throw Object.assign(new Error(error.message), { status: 0 });
       }
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new ApiError(payload.error || `HTTP ${response.status}`, response.status);
+      if (!response.ok) throw Object.assign(new Error(payload.error || `HTTP ${response.status}`), { status: response.status });
       return payload;
     }
 
-    function createStore() {
-      let state = { data: null, fetchedAt: null, stale: false, error: null, loading: false, pending: {}, toast: null };
+    function createStore(t) {
+      let state = {
+        data: null, fetchedAt: null, stale: false, error: null, errorKind: null, loading: false,
+        settings: null, settingsError: null, pending: {}, toast: null, onboarding: null,
+      };
       const listeners = new Set();
       let timer = null;
       let toastTimer = null;
@@ -210,8 +311,12 @@ window.__ModuleLoader__.load({
         state = { ...state, ...patch };
         listeners.forEach((listener) => listener());
       };
+      const setPending = (key, value) => {
+        const { [key]: _, ...rest } = state.pending;
+        set({ pending: value ? { ...rest, [key]: value } : rest });
+      };
 
-      async function load(fresh) {
+      function load(fresh) {
         if (running && !fresh) return running;
         set({ loading: true });
         // 只有最新一次读取能写状态，避免写操作之前发出的旧响应把页面弹回去。
@@ -220,12 +325,13 @@ window.__ModuleLoader__.load({
           .then((result) => {
             if (id !== sequence) return;
             set({
-              data: result.data ?? state.data, fetchedAt: result.fetchedAt ?? state.fetchedAt,
-              stale: result.stale, error: result.error, loading: false,
+              // 配置改过之后读不到数据时，不能继续显示旧的。
+              data: result.data ?? (result.stale ? state.data : null), fetchedAt: result.fetchedAt,
+              stale: result.stale, error: result.error, errorKind: result.errorKind ?? null, loading: false,
             });
           })
           .catch((error) => {
-            if (id === sequence) set({ stale: true, error: error.message, loading: false });
+            if (id === sequence) set({ stale: true, error: error.message, errorKind: 'network', loading: false });
           })
           .finally(() => {
             if (running === request) running = null;
@@ -243,32 +349,26 @@ window.__ModuleLoader__.load({
         }, Math.min(...pollers));
       }
 
-      function toast(message, tone) {
+      /** toast: { message, tone, action, actionLabel }。错误要用户看到并关掉，其余几秒后消失。 */
+      function toast(message, options = {}) {
         clearTimeout(toastTimer);
-        set({ toast: { message, tone } });
-        // 错误要用户看到并关掉，其余几秒后消失。
-        if (tone !== 'error') toastTimer = setTimeout(() => set({ toast: null }), tone === 'warn' ? 6000 : 4000);
+        set({ toast: { message, ...options } });
+        if (options.tone !== 'error') toastTimer = setTimeout(() => set({ toast: null }), 5000);
       }
 
-      const setPending = (key, value) => {
-        const { [key]: _, ...rest } = state.pending;
-        set({ pending: value ? { ...rest, [key]: value } : rest });
-      };
+      function patchTask(task) {
+        if (!state.data) return;
+        const tasks = state.data.tasks.some((x) => x.key === task.key)
+          ? state.data.tasks.map((x) => (x.key === task.key ? { ...x, ...task } : x))
+          : [...state.data.tasks, task];
+        set({ data: { ...state.data, tasks } });
+      }
 
       return {
         load,
         toast,
         dismiss: () => set({ toast: null }),
-        /** 非写操作的防重复点击。 */
-        async once(key, work) {
-          if (state.pending[key]) return;
-          setPending(key, { action: 'busy' });
-          try {
-            await work();
-          } finally {
-            setPending(key, null);
-          }
-        },
+        set,
         getSnapshot: () => state,
         subscribe(listener) {
           listeners.add(listener);
@@ -284,27 +384,69 @@ window.__ModuleLoader__.load({
             schedule();
           };
         },
-        /** 执行写操作；成功后重新读取，失败则撤掉进行中标记并说明原因。 */
-        async run(key, body, t, message) {
-          if (state.pending[key]) return false;
-          setPending(key, body);
-          let ok = false;
+        async once(key, work) {
+          if (state.pending[key]) return undefined;
+          setPending(key, { action: 'busy' });
           try {
-            await api('/action', body);
-            ok = true;
-            await load(true);
-            toast(message ?? t('saved'), 'ok');
-          } catch (error) {
-            if (error.status === 409) {
-              await load(true);
-              toast(t('conflict'), 'warn');
-            } else {
-              toast(t('failed', { reason: error.message }), 'error');
-              void load(true);
-            }
+            return await work();
+          } finally {
+            setPending(key, null);
           }
-          setPending(key, null);
-          return ok;
+        },
+        /** 一次写操作。成功返回结果；失败说明原因并返回 { error, status }。 */
+        async act(key, body, { quiet } = {}) {
+          if (state.pending[key]) return { error: 'busy', status: 0 };
+          setPending(key, body);
+          try {
+            const result = await api('/action', body);
+            if (result.task) patchTask(result.task);
+            void load(true);
+            if (!quiet) toast(t('saved'));
+            return result;
+          } catch (error) {
+            await load(true);
+            if (error.status === 409) toast(t('conflict'), { tone: 'warn' });
+            else toast(t('failed', { reason: error.message }), { tone: 'error' });
+            return { error: error.message, status: error.status };
+          } finally {
+            setPending(key, null);
+          }
+        },
+        async batch(items, op, titles) {
+          if (state.pending.batch) return;
+          setPending('batch', { action: 'batch' });
+          try {
+            const { ok, failed } = await api('/batch', { items, op });
+            await load(true);
+            if (failed.length) {
+              const names = failed.map((f) => `${titles.get(`${f.projectId}#${f.number}`) || `#${f.number}`}（${f.message}）`);
+              toast(t('batchFail', { n: failed.length, titles: names.join('；') }), { tone: 'error' });
+            } else toast(t('batchOk', { n: ok }));
+          } catch (error) {
+            toast(t('failed', { reason: error.message }), { tone: 'error' });
+          } finally {
+            setPending('batch', null);
+          }
+        },
+        async loadSettings() {
+          try {
+            set({ settings: await api('/settings'), settingsError: null });
+          } catch (error) {
+            set({ settingsError: error.message });
+          }
+          return state.settings;
+        },
+        /** 改设置：返回的新设置直接生效；出错抛给表单显示。 */
+        async save(path, body) {
+          try {
+            const result = await api(path, { ...body, revision: state.settings.revision });
+            if (result.revision !== undefined) set({ settings: result });
+            void load(true);
+            return result;
+          } catch (error) {
+            if (error.status === 409) await this.loadSettings();
+            throw error;
+          }
         },
         dispose() {
           clearInterval(timer);
@@ -316,161 +458,412 @@ window.__ModuleLoader__.load({
     }
 
     // ---------------------------------------------------------------- 图标
-    function icon(paths, size = 16) {
-      return h('svg', {
-        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-        strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
-      }, paths.map((d, key) => h('path', { key, d })));
-    }
     const ICONS = {
-      board: ['M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.500v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z', 'M8 9.5l1.5 1.5L12.5 8', 'M15 9.500h1', 'M8 15.500h8'],
-      refresh: ['M20 12a8 8 0 1 1-2.6-5.9', 'M20 4v5h-5'],
-      plus: ['M12 5v14', 'M5 12h14'],
-      close: ['M6 6l12 12', 'M18 6L6 18'],
-      check: ['M5 12.500l4.5 4.5L19 7.500'],
-      spark: ['M12 4l1.8 5.2L19 11l-5.200 1.8L12 18l-1.800-5.200L5 11l5.200-1.800z'],
-      left: ['M15 6l-6 6 6 6'],
-      right: ['M9 6l6 6-6 6'],
-      down: ['M6 9l6 6 6-6'],
-      external: ['M14 5h5v5', 'M19 5l-8 8', 'M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4'],
+      board: 'M4 5.5h16v13H4zM8 10l1.5 1.5L12.5 8.5M15 10h2M8 15h9', inbox: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5',
+      today: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4M12 13v4', upcoming: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4M9 15h6M13 13l2 2-2 2',
+      all: 'M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1', idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1.2.9 2.1h5.2c0-.9.3-1.6.9-2.1A6 6 0 0 0 12 3z',
+      done: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.8 2.8L16 10', plans: 'M5 21V4h12l-2 4 2 4H5',
+      gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',
+      plus: 'M12 5v14M5 12h14', search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4', filter: 'M4 6h16M7 12h10M10 18h4',
+      sort: 'M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3', multi: 'M4 6h7v7H4zM15 8h5M15 16h5M5.5 17.5l2 2 3.5-4',
+      check: 'M5 12.5l4.5 4.5L19 7.5', close: 'M6 6l12 12M18 6L6 18', spark: 'M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z',
+      cal: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', flag: 'M5 21V4h13l-3 4.5L18 13H5', ext: 'M14 5h5v5M19 5l-8 8M18 14v5H5V6h5',
+      more: 'M5 12h.01M12 12h.01M19 12h.01', menu: 'M4 7h16M4 12h16M4 17h16', steps: 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
+      copy: 'M9 9h11v11H9zM5 15H4V4h11v1', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', grip: 'M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01',
+      refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5', left: 'M15 6l-6 6 6 6',
     };
+    const icon = (name, size = 16) => h('svg', {
+      width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: name === 'more' || name === 'grip' ? 2.6 : 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+    }, h('path', { d: ICONS[name] }));
+    const dot = (color) => h('i', { className: 'th-dot', style: { background: color } });
 
     // ---------------------------------------------------------------- 样式
     const css = `
-.tb{--tb-bg:var(--dsw-alias-bg-base);--tb-card:var(--dsw-alias-bg-layer-1);--tb-line:var(--dsw-alias-border-l1);--tb-line2:var(--dsw-alias-border-l2);--tb-fg:var(--dsw-alias-label-primary);--tb-dim:color-mix(in srgb,var(--dsw-alias-label-secondary) 65%,var(--dsw-alias-label-primary));--tb-accent:var(--dsw-alias-brand-primary);--tb-red:var(--dsw-alias-state-error-primary);--tb-orange:var(--dsw-alias-state-warn-primary);--tb-green:var(--dsw-alias-state-success-primary);--tb-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);--tb-red-text:color-mix(in srgb,var(--dsw-alias-state-error-primary) 68%,var(--dsw-alias-label-primary));--tb-orange-text:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 55%,var(--dsw-alias-label-primary));--tb-check:color-mix(in srgb,var(--dsw-alias-state-success-primary) 70%,var(--dsw-alias-label-primary));--tb-panel:var(--dsw-alias-bg-layer-2);position:relative;display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:var(--tb-bg);color:var(--tb-fg);font-size:14px;line-height:1.5;container-type:inline-size}
-.tb *{box-sizing:border-box}
-.tb button,.tb input,.tb select,.tb textarea{font:inherit;color:inherit}
-.tb button{cursor:pointer;background:none;border:0;padding:0}
-.tb button:disabled,.tb select:disabled,.tb input:disabled{cursor:default;opacity:.45}
-.tb :focus-visible{outline:2px solid var(--tb-accent);outline-offset:1px}
-.tb a{color:var(--tb-accent);text-decoration:none}
-.tb a:hover{text-decoration:underline}
-.tb-bg{flex:1;min-height:0;display:flex;flex-direction:column}
-.tb-scroll{flex:1;min-height:0;overflow:auto;padding:0 24px 48px}
-.tb-wrap{max-width:960px;margin:0 auto;width:100%}
-.tb-wide .tb-wrap{max-width:none}
-.tb-head{padding:28px 24px 0}
-.tb-titlerow{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.tb-title{margin:0;font-size:22px;font-weight:600;line-height:1.3}
-.tb-sub{color:var(--tb-dim);font-size:12px;margin-top:4px}
-.tb-spacer{flex:1}
-.tb-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tb-input{height:32px;border:1px solid var(--tb-line2);border-radius:8px;background:var(--tb-card);padding:0 8px;min-width:0}
-textarea.tb-input{height:auto;padding:8px;resize:vertical;width:100%}
-.tb .tb-btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--tb-line2);border-radius:8px;padding:0 12px;background:var(--tb-card);white-space:nowrap}
-.tb .tb-btn:hover:not(:disabled){background:var(--tb-hover)}
-.tb .tb-btn.primary{border-color:transparent;background:var(--dsw-alias-button-primary-fill,var(--tb-accent));color:var(--dsw-alias-label-primary-foreground,var(--tb-bg))}
-.tb .tb-btn.primary:hover:not(:disabled){filter:brightness(1.08)}
-.tb .tb-btn.icon{width:32px;padding:0}
-.tb .tb-btn.small{height:26px;font-size:12px;padding:0 8px}
-.tb-tabs{display:flex;gap:20px;margin-top:16px;border-bottom:1px solid var(--tb-line)}
-.tb .tb-tab{padding:8px 0;color:var(--tb-dim);border-bottom:2px solid transparent;margin-bottom:-1px}
-.tb .tb-tab[aria-selected=true]{color:var(--tb-fg);border-bottom-color:var(--tb-accent);font-weight:600}
-.tb-section{margin-top:24px}
-.tb-sectionhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:600;color:var(--tb-dim)}
-.tb-sectionhead h2{margin:0;font:inherit}
-.tb-sectionhead.red{color:var(--tb-red-text)}
-.tb-count{font-weight:400}
-.tb-list{border:1px solid var(--tb-line2);border-radius:10px;background:var(--tb-card);overflow:hidden}
-.tb-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--tb-line);transition:background-color .15s}
-.tb-row:first-child{border-top:0}
-.tb-row:hover{background:var(--tb-hover)}
-.tb-row.pending{opacity:.55}
-.tb .tb-check{position:relative;flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--tb-dim);display:inline-flex;align-items:center;justify-content:center;color:transparent;transition:background-color .15s,border-color .15s}
-.tb .tb-check::before{content:'';position:absolute;inset:-6px}
-.tb .tb-check:hover:not(:disabled){border-color:var(--tb-green);color:var(--tb-green)}
-.tb .tb-check.on{background:var(--tb-check);border-color:var(--tb-check);color:var(--tb-bg)}
-.tb .tb-main{flex:1;min-width:0;text-align:left;display:block}
-.tb-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb-row.closed .tb-name,.tb-closed{text-decoration:line-through;color:var(--tb-dim)}
-.tb-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--tb-dim);font-size:12px;margin-top:2px}
-.tb-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 8px;font-size:12px;border:1px solid var(--tb-line2);white-space:nowrap}
-.tb-chip.red{color:var(--tb-red-text);border-color:color-mix(in srgb,var(--tb-red) 40%,transparent)}
-.tb-chip.orange{color:var(--tb-orange-text);border-color:color-mix(in srgb,var(--tb-orange) 40%,transparent)}
-.tb-mini{display:inline-flex;align-items:center;gap:6px}
-.tb-bar{display:block;height:4px;border-radius:999px;background:var(--tb-line2);overflow:hidden}
-.tb-bar>i{display:block;height:100%;background:var(--tb-accent);border-radius:999px;transition:width .15s}
-.tb-mini .tb-bar{width:48px}
-.tb-date{flex:none;font-size:12px;color:var(--tb-dim);white-space:nowrap;min-width:56px;text-align:right}
-.tb-date.red{color:var(--tb-red-text)}
-.tb .tb-ai{flex:none;opacity:0;transition:opacity .15s}
-.tb-row:hover .tb-ai,.tb-row:focus-within .tb-ai{opacity:1}
-.tb-plan{display:block;width:100%;text-align:left;border:1px solid var(--tb-line2)!important;border-radius:10px;background:var(--tb-card)!important;padding:16px!important;margin-top:12px;transition:border-color .15s}
-.tb-plan:hover{border-color:var(--tb-line2)!important}
-.tb-planhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.tb-planname{font-size:16px;font-weight:600}
-.tb-plan .tb-bar{margin:12px 0 8px;height:6px}
-.tb-cols{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:12px;margin-top:16px;overflow-x:auto;padding-bottom:8px;align-items:start}
-.tb-col{border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-hover);padding:8px;min-height:120px;transition:border-color .15s}
-.tb-col.over{border-color:var(--tb-accent)}
-.tb-card{position:relative;border:1px solid var(--tb-line2);border-radius:10px;background:var(--tb-bg);padding:8px 10px;margin-top:8px}
-.tb-card[draggable=true]{cursor:grab}
-.tb-card.pending{opacity:.55}
-.tb-card .tb-name{white-space:normal}
-.tb .tb-move{position:absolute;right:6px;bottom:6px;max-width:calc(100% - 12px);height:26px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}
-.tb-card:hover .tb-move,.tb-card:focus-within .tb-move{opacity:1;pointer-events:auto}
-.tb-scrim{position:absolute;inset:0;z-index:10;background:color-mix(in srgb,var(--dsw-alias-label-primary) 12%,transparent)}
-.tb-drawer{position:absolute;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--tb-panel,var(--tb-bg));border-left:1px solid var(--tb-line2);box-shadow:var(--dsw-elevation-panel,none);display:flex;flex-direction:column;z-index:20;animation:tb-in .15s ease-out}
-@keyframes tb-in{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
-.tb-drawerhead{display:flex;align-items:center;gap:8px;padding:16px 20px 8px;color:var(--tb-dim);font-size:12px}
-.tb-drawerbody{flex:1;min-height:0;overflow:auto;padding:0 20px 32px}
-.tb-drawer h2{font-size:18px;margin:0 0 12px;line-height:1.4}
-.tb-fields{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.tb-md{overflow-wrap:anywhere;margin-top:16px}
-.tb-md h3{font-size:14px;margin:20px 0 8px}
-.tb-md p{margin:8px 0;white-space:pre-line}
-.tb-md ul,.tb-md ol{margin:8px 0;padding-left:20px}
-.tb-md ul.checks{list-style:none;padding-left:0}
-.tb-md li{margin:6px 0}
-.tb-md label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
-.tb-md input[type=checkbox]{margin:4px 0 0;accent-color:var(--tb-green)}
-.tb-md code{font-family:var(--dsw-font-family-mono,monospace);font-size:12px;background:var(--tb-hover);border-radius:4px;padding:1px 4px}
-.tb-md blockquote{margin:8px 0;padding-left:12px;border-left:2px solid var(--tb-line2);color:var(--tb-dim);white-space:pre-line}
-.tb-md hr{border:0;border-top:1px solid var(--tb-line);margin:16px 0}
-.tb-md table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px}
-.tb-md td,.tb-md th{border:1px solid var(--tb-line);padding:6px 8px;text-align:left;vertical-align:top}
-.tb-code{position:relative;border:1px solid var(--tb-line2);border-radius:10px;background:var(--tb-hover);margin:8px 0}
-.tb-code pre{margin:0;padding:36px 12px 12px;white-space:pre-wrap;font:inherit}
-.tb .tb-copy{position:absolute;top:6px;right:6px}
-.tb-comment{border-top:1px solid var(--tb-line);padding:8px 0;white-space:pre-wrap}
-.tb-banner{margin-top:16px;border:1px solid color-mix(in srgb,var(--tb-orange) 45%,transparent);border-radius:10px;padding:8px 12px;display:flex;gap:12px;align-items:center;color:var(--tb-orange-text);font-size:12px}
-.tb-empty{margin-top:48px;text-align:center;color:var(--tb-dim)}
-.tb-empty strong{display:block;color:var(--tb-fg);font-size:16px;margin-bottom:4px}
-.tb-skeleton{height:52px;border-radius:10px;background:var(--tb-hover);margin-top:12px;animation:tb-pulse 1.2s ease-in-out infinite}
-@keyframes tb-pulse{50%{opacity:.4}}
-.tb-toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;border:1px solid var(--tb-line2);border-radius:10px;background:var(--tb-panel,var(--tb-card));box-shadow:var(--dsw-elevation-panel,none);padding:8px 16px;max-width:90%;width:max-content;font-size:13px;display:flex;gap:12px;align-items:center}
-.tb-toast.error{color:var(--tb-red-text)}
-.tb-toast.warn{color:var(--tb-orange-text)}
-.tb-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;border:1px solid var(--tb-line2);border-radius:10px;background:var(--tb-card);padding:8px}
-.tb-add .grow{flex:1;min-width:200px}
-.tb-spin svg{animation:tb-rotate .8s linear infinite}
-@keyframes tb-rotate{to{transform:rotate(360deg)}}
-@container (max-width:640px){
-.tb-head{padding:20px 16px 0}
-.tb-scroll{padding:0 16px 40px}
-.tb .tb-ai{opacity:1}
-.tb .tb-ai span{display:none}
-.tb-row{gap:8px}
-.tb-date{min-width:0}
+.th{--bg:var(--dsw-alias-bg-base);--card:var(--dsw-alias-bg-layer-1);--pop:var(--dsw-alias-bg-layer-2);--line:var(--dsw-alias-border-l1);--line2:var(--dsw-alias-border-l2);--fg:var(--dsw-alias-label-primary);--fg2:var(--dsw-alias-label-secondary);--brand:var(--dsw-alias-brand-primary);--on-brand:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base));--error:var(--dsw-alias-state-error-primary);--warn:var(--dsw-alias-state-warn-primary);--success:var(--dsw-alias-state-success-primary);--dim:color-mix(in srgb,var(--fg2) 82%,var(--bg));--faint:color-mix(in srgb,var(--fg) 4%,transparent);--hover:color-mix(in srgb,var(--fg) 5%,transparent);--sel:color-mix(in srgb,var(--fg) 8%,transparent);--red-text:color-mix(in srgb,var(--error) 80%,var(--fg));--orange-text:color-mix(in srgb,var(--warn) 62%,var(--fg));--green-text:color-mix(in srgb,var(--success) 62%,var(--fg));--shadow:var(--dsw-elevation-panel,0 8px 28px color-mix(in srgb,#000 18%,transparent));position:relative;display:flex;height:100%;min-height:0;min-width:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5;overflow:hidden;container:th/inline-size;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.th *{box-sizing:border-box}
+.th button,.th input,.th select,.th textarea{font:inherit;color:inherit}
+.th button{cursor:pointer;background:none;border:0;padding:0}
+.th button:disabled,.th select:disabled,.th input:disabled,.th textarea:disabled{cursor:default;opacity:.45}
+.th input,.th select,.th textarea{outline:none}
+.th :focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.th a{color:var(--fg);text-decoration:underline;text-underline-offset:2px}
+.th h1,.th h2,.th h3,.th p,.th dl,.th dd,.th ul,.th ol{margin:0;padding:0}
+.th svg{flex:none;display:block}
+.th-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.th-nav{width:216px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line2);padding:16px 10px 10px;overflow:auto;background:var(--bg)}
+.th-nav-title{padding:0 8px 12px;font-size:16px;font-weight:700}
+.th .th-item{display:flex;flex:none;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:8px;text-align:left;font-size:13.5px}
+.th .th-item:hover{background:var(--hover)}
+.th .th-item[aria-current=page]{background:var(--sel);font-weight:600}
+.th-item .th-dot{margin:0 4px}
+.th-item>span:not(.n){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-item .n{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400}
+.th-item .n.red{color:var(--red-text);font-weight:600}
+.th-nav-head{display:flex;align-items:center;padding:18px 8px 4px;font-size:11px;font-weight:600;color:var(--dim)}
+.th-nav-head button{margin-left:auto;color:var(--dim);border-radius:6px;padding:2px}
+.th-nav-foot{margin-top:auto;padding-top:12px}
+.th-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.th-head{padding:20px 28px 0}
+.th-col{max-width:760px;margin:0 auto;width:100%}
+.th-main.wide .th-col{max-width:none}
+.th-titlerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.th-titlerow h1{font-size:22px;line-height:1.3;font-weight:700}
+.th-sub{font-size:12px;color:var(--dim);margin-top:2px}
+.th-spacer{flex:1}
+.th .th-ib{height:30px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:0 8px;color:var(--fg2);font-size:12.5px;white-space:nowrap}
+.th .th-ib:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.th .th-ib.on{background:var(--sel);color:var(--fg)}
+.th-seg{display:flex;border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px}
+.th .th-seg button{padding:2px 10px;border-radius:6px;font-size:12.5px;color:var(--dim)}
+.th .th-seg button[aria-pressed=true]{background:var(--sel);color:var(--fg);font-weight:600}
+.th-search{display:flex;align-items:center;gap:6px;height:30px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;color:var(--dim);width:170px}
+.th .th-search input{border:0;background:none;width:100%;font-size:12.5px;padding:0;min-width:0}
+.th .th-search input:focus-visible{outline:0}
+.th-search:focus-within{border-color:var(--fg2)}
+.th-kbd{font:11px var(--dsw-font-family-mono,monospace);border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--dim)}
+.th-quick{margin-top:14px;border:1px solid var(--line2);border-radius:12px;background:var(--card);padding:8px 10px}
+.th-quick:focus-within{border-color:var(--fg2);box-shadow:var(--shadow)}
+.th-quick-line{display:flex;align-items:center;gap:8px;color:var(--dim)}
+.th .th-quick input{flex:1;border:0;background:none;height:26px;min-width:0;color:var(--fg);padding:0}
+.th .th-quick input:focus-visible{outline:0}
+.th-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.th .th-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:0 10px;font-size:12px;color:var(--fg2);height:24px;white-space:nowrap}
+.th .th-chip:hover:not(:disabled){background:var(--hover)}
+.th .th-chip.set{color:var(--fg);border-color:var(--fg2)}
+.th-scroll{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;padding:4px 20px 96px}
+.th-sec{margin-top:18px}
+.th-sec-head{display:flex;align-items:center;gap:8px;padding:0 4px 4px;font-size:12.5px;font-weight:700;border-bottom:1px solid var(--line2)}
+.th-sec-head h2{font:inherit}
+.th-sec-head.red{color:var(--red-text)}
+.th-sec-head .n{font-weight:400;color:var(--dim)}
+.th-row{display:flex;gap:10px;padding:9px 6px 9px 4px;border-radius:8px;cursor:pointer;position:relative;align-items:flex-start;transition:opacity .2s}
+.th-row+.th-row::before{content:'';position:absolute;top:0;left:32px;right:6px;border-top:1px solid var(--line)}
+.th-row:hover{background:var(--hover)}
+.th-row.sel{background:var(--sel)}
+.th-row.pending{opacity:.5}
+.th .th-check{width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;color:transparent;flex:none;position:relative;transition:background-color .15s}
+.th .th-check::before{content:'';position:absolute;inset:-6px}
+.th .th-check.high{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.th .th-check:hover:not(:disabled){color:var(--dim)}
+.th .th-check.done{background:var(--success);border-color:var(--success);color:var(--bg)}
+.th-box{width:16px;height:16px;margin-top:2px;border-radius:5px;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;flex:none;color:transparent}
+.th-box.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.th-body{flex:1;min-width:0}
+.th-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th-row.closed .th-name{text-decoration:line-through;color:var(--dim)}
+.th-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:1px}
+.th-meta>span{display:inline-flex;align-items:center;gap:5px}
+.th-tag{border-radius:5px;padding:0 6px;font-size:11.5px;background:var(--faint);white-space:nowrap}
+.th-tag.orange{color:var(--orange-text);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.th-tag.green{color:var(--green-text);background:color-mix(in srgb,var(--success) 12%,transparent)}
+.th-tag.red{color:var(--red-text);background:color-mix(in srgb,var(--error) 10%,transparent)}
+.th-date{font-size:12px;color:var(--dim);white-space:nowrap;margin-top:1px}
+.th-date.red{color:var(--red-text);font-weight:600}
+.th-date.today{color:var(--fg);font-weight:600}
+.th-acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;background:var(--pop);border:1px solid var(--line2);border-radius:8px;padding:1px;box-shadow:var(--shadow);opacity:0;pointer-events:none}
+.th-row:hover .th-acts,.th-row:focus-within .th-acts{opacity:1;pointer-events:auto}
+.th-row:hover .th-acts~*,.th-row:hover .th-date,.th-row:focus-within .th-date{visibility:hidden}
+.th .th-acts .th-ib{height:26px;min-width:26px}
+.th-hint{display:flex;align-items:center;gap:8px;margin-top:20px;padding:10px 12px;border-radius:10px;background:var(--faint);font-size:12.5px;color:var(--fg2)}
+.th .th-link{font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.th-empty{margin-top:48px;text-align:center;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:6px}
+.th-empty strong{color:var(--fg);font-size:15px}
+.th-empty>svg{color:var(--success)}
+.th-skel{height:40px;border-radius:9px;background:var(--faint);margin-top:10px;animation:th-pulse 1.2s ease-in-out infinite}
+@keyframes th-pulse{50%{opacity:.35}}
+.th-banner{display:flex;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;margin-top:12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--orange-text)}
+.th-banner.error{background:color-mix(in srgb,var(--error) 10%,transparent);color:var(--red-text)}
+.th-banner>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.th-detail{width:400px;flex:none;border-left:1px solid var(--line2);display:flex;flex-direction:column;background:var(--card);min-height:0}
+.th-dhead{display:flex;align-items:center;gap:6px;padding:10px 12px 6px 20px;font-size:12px;color:var(--dim)}
+.th-dbody{flex:1;min-height:0;overflow:auto;padding:4px 20px 24px;overflow-wrap:anywhere}
+.th-dtitle{display:flex;gap:10px;align-items:flex-start}
+.th .th-dtitle .th-check{margin-top:4px}
+.th .th-dtitle textarea{flex:1;min-width:0;border:1px solid transparent;border-radius:8px;background:none;resize:none;font-size:17px;font-weight:700;line-height:1.45;padding:0 6px;margin-left:-6px;field-sizing:content}
+.th .th-dtitle textarea:hover{border-color:var(--line2)}
+.th .th-dtitle textarea:focus{border-color:var(--fg2)}
+.th-props{display:grid;grid-template-columns:64px 1fr;row-gap:2px;margin-top:14px;font-size:13px;align-items:center}
+.th-props dt{color:var(--dim)}
+.th .th-prop{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;margin-left:-8px;border-radius:7px;max-width:100%;text-align:left}
+.th .th-prop:hover:not(:disabled){background:var(--hover)}
+.th .th-prop.red{color:var(--red-text)}
+.th-h{font-size:12px;font-weight:700;color:var(--dim);margin:22px 0 6px;display:flex;align-items:center;gap:8px}
+.th .th-h button{margin-left:auto;font-weight:400}
+.th-md h3{font-size:13.5px;margin:14px 0 6px}
+.th-md p{margin:6px 0;white-space:pre-line}
+.th-md ul,.th-md ol{margin:6px 0;padding-left:20px}
+.th-md ul.checks,.th-md ol.checks{list-style:none;padding-left:0}
+.th-md li{margin:4px 0}
+.th-md label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.th .th-md input[type=checkbox]{margin:4px 0 0;accent-color:var(--success)}
+.th-md label.on span{color:var(--dim);text-decoration:line-through}
+.th-md code{font-family:var(--dsw-font-family-mono,monospace);font-size:12px;background:var(--hover);border-radius:4px;padding:1px 4px}
+.th-md blockquote{margin:8px 0;padding-left:12px;border-left:2px solid var(--line2);color:var(--dim);white-space:pre-line}
+.th-md hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.th-md table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px}
+.th-md td,.th-md th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.th-code{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--faint);margin:8px 0}
+.th-code pre{margin:0;padding:10px 44px 10px 12px;white-space:pre-wrap;font:inherit;font-size:13px}
+.th .th-code .th-ib{position:absolute;right:4px;top:4px}
+.th-note{display:flex;gap:10px;padding:7px 0;font-size:13px}
+.th-note>div{min-width:0;white-space:pre-wrap}
+.th-note small{color:var(--dim);display:block}
+.th-avatar{width:22px;height:22px;border-radius:50%;background:var(--sel);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex:none}
+.th .th-ta{width:100%;border:1px solid var(--line2);border-radius:10px;background:none;padding:8px 10px;resize:vertical;margin-top:6px}
+.th .th-ta:focus{border-color:var(--fg2)}
+.th-dfoot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line2);align-items:center}
+.th .th-btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);border-radius:9px;padding:0 14px;font-size:13px;background:var(--card);white-space:nowrap}
+.th .th-btn:hover:not(:disabled){background:var(--hover)}
+.th .th-btn.primary{background:var(--dsw-alias-button-primary-fill,var(--brand));color:var(--on-brand);border-color:transparent;font-weight:600}
+.th .th-btn.primary:hover:not(:disabled){filter:brightness(1.15)}
+.th .th-btn.small{height:26px;font-size:12px;padding:0 9px}
+.th .th-btn.danger{color:var(--red-text)}
+.th-actions{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.th-board{display:grid;grid-template-columns:repeat(5,minmax(168px,1fr));gap:10px;margin-top:14px;align-items:start;min-width:880px}
+.th-lane{background:var(--faint);border-radius:12px;padding:8px;min-height:120px}
+.th-lane.over{outline:2px dashed var(--fg2);outline-offset:-2px}
+.th-lane-head{display:flex;align-items:center;gap:7px;padding:2px 6px;font-size:12.5px;font-weight:700;min-height:26px}
+.th-lane-head .n{font-weight:400;color:var(--dim)}
+.th .th-lane-head .th-ib{margin-left:auto;height:22px;min-width:22px}
+.th-card{position:relative;background:var(--pop);border:1px solid var(--line2);border-radius:10px;padding:10px;margin-top:8px;cursor:pointer}
+.th-card:hover{border-color:var(--fg2)}
+.th-card.sel{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.th-card.pending{opacity:.5}
+.th-card .th-meta{margin-top:6px;gap:8px}
+.th .th-card .th-move{position:absolute;right:4px;bottom:4px;height:24px;min-width:24px;background:var(--pop);opacity:0}
+.th .th-card:hover .th-move,.th .th-card:focus-within .th-move{opacity:1}
+.th-float{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--brand);color:var(--on-brand);border-radius:12px;box-shadow:var(--shadow);padding:6px 8px 6px 16px;display:flex;gap:4px;align-items:center;font-size:13px;width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap}
+.th-float>span{min-width:0;overflow-wrap:anywhere;margin-right:6px}
+.th .th-float button{padding:4px 10px;border-radius:8px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.th .th-float button:hover:not(:disabled){background:color-mix(in srgb,var(--on-brand) 16%,transparent)}
+.th .th-float :focus-visible{outline-color:var(--on-brand)}
+.th-float.error{background:var(--pop);color:var(--red-text);border:1px solid var(--error)}
+.th-menu{position:absolute;z-index:60;background:var(--pop);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);padding:4px;min-width:176px;max-width:280px;max-height:320px;overflow:auto}
+.th-menu{max-height:min(460px,calc(100% - 16px))}
+.th .th-menu button{display:flex;width:100%;align-items:center;gap:8px;padding:5px 10px;border-radius:6px;font-size:13px;text-align:left}
+.th .th-menu button:hover,.th .th-menu button:focus-visible{background:var(--hover)}
+.th-menu button .hint{margin-left:auto;color:var(--dim);font-size:12px;padding-left:12px}
+.th-menu button .tick{width:14px;flex:none}
+.th-menu-title{font-size:11px;color:var(--dim);font-weight:600;padding:6px 10px 2px}
+.th .th-menu input{width:calc(100% - 12px);margin:2px 6px 6px;height:30px;border:1px solid var(--line2);border-radius:7px;background:var(--card);padding:0 8px}
+.th-datefield{display:flex;gap:4px;padding:2px 6px 4px}
+.th .th-datefield input{flex:1;min-width:0;width:auto;margin:0}
+.th .th-menu .th-datefield button{width:auto;flex:none;border:1px solid var(--line2);height:30px}
+.th .th-plan{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-radius:12px;padding:16px;margin-top:12px;background:var(--card)}
+.th .th-plan:hover{border-color:var(--fg2)}
+.th-planhead{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;flex-wrap:wrap}
+.th-planhead small{font-weight:400;font-size:12px;color:var(--dim);margin-left:auto}
+.th-bar{display:block;height:6px;border-radius:9px;background:var(--sel);margin:12px 0 8px;overflow:hidden}
+.th-bar>i{display:block;height:100%;background:var(--success);border-radius:9px}
+.th-page{flex:1;min-width:0;overflow:auto;padding:36px 28px 60px}
+.th-sheet{max-width:640px;margin:0 auto}
+.th-sheet h1{font-size:22px}
+.th-lead{color:var(--dim);margin-top:4px!important;font-size:13.5px}
+.th-steps{display:flex;gap:8px;margin:24px 0 20px}
+.th-steps>div{flex:1;border-top:3px solid var(--line2);padding-top:8px;font-size:12.5px;color:var(--dim)}
+.th-steps>div[aria-current=step]{border-color:var(--brand);color:var(--fg);font-weight:700}
+.th-steps>div.past{border-color:var(--success);color:var(--fg2)}
+.th-panel{border:1px solid var(--line2);border-radius:14px;padding:20px;background:var(--card)}
+.th-field{display:block;margin-bottom:14px}
+.th-field>span{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}
+.th-field small,.th-help{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+.th .th-input{width:100%;height:34px;border:1px solid var(--line2);border-radius:9px;background:var(--card);padding:0 10px;min-width:0}
+.th .th-input:focus{border-color:var(--fg2)}
+.th-ok{display:flex;gap:8px;align-items:center;color:var(--green-text);font-size:13px}
+.th-error{color:var(--red-text);font-size:12.5px;margin-top:8px!important;overflow-wrap:anywhere}
+.th-table{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--card)}
+.th-tr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.th-tr:first-child{border-top:0}
+.th-tr .th-body{min-width:140px;overflow-wrap:anywhere}
+.th-tr small{display:block;color:var(--dim);font-size:12px}
+.th .th-tr select.th-input{width:220px}
+.th-repos{max-height:280px;overflow:auto;margin-top:10px}
+.th .th-pick{width:100%;text-align:left;padding:9px 12px}
+.th .th-pick:hover{background:var(--hover)}
+.th-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dim);flex:none}
+.th-radio.on{border:5px solid var(--brand)}
+.th .th-switch{width:30px;height:18px;border-radius:9px;background:var(--sel);position:relative;flex:none}
+.th-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:left .15s}
+.th .th-switch[aria-checked=true]{background:var(--success)}
+.th-switch[aria-checked=true]::after{left:14px;background:var(--bg)}
+.th-set-h{display:flex;align-items:center;margin:28px 0 8px;font-size:15px;font-weight:700}
+.th .th-set-h .th-btn{margin-left:auto}
+.th-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.th .th-swatch{width:22px;height:22px;border-radius:50%}
+.th .th-swatch[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--fg)}
+.th .th-grip{color:var(--dim);cursor:grab}
+.th-form{padding:14px 12px;border-top:1px solid var(--line);background:var(--faint)}
+.th .only-narrow{display:none}
+.th-scrim{display:none}
+.th.embedded{height:auto;overflow:visible;display:block}
+.th.embedded .th-page{padding:0;overflow:visible}
+@container th (max-width:860px){
+.th-nav{position:absolute;top:0;bottom:0;left:0;z-index:25;display:none}
+.th-nav.open{display:flex;box-shadow:var(--shadow)}
+.th .only-narrow{display:inline-flex}
+.th-detail{position:absolute;top:0;bottom:0;right:0;z-index:20;width:min(420px,100%);box-shadow:var(--shadow)}
+.th-scrim{display:block;position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.th-head{padding:16px 16px 0}.th-scroll{padding:4px 8px 96px}
+.th-search{width:120px}.th-search .th-kbd{display:none}
+.th-page{padding:24px 16px 40px}
 }
-@media (hover:none){.tb .tb-ai{opacity:1}.tb .tb-move{position:static;width:100%;margin-top:8px;opacity:1;pointer-events:auto}}
-@media (prefers-reduced-motion:reduce){.tb *{animation:none!important;transition:none!important}}
+@media (hover:none){.th-acts{display:none}.th .th-row .th-date{visibility:visible}.th .th-card .th-move{opacity:1}}
+@media (prefers-reduced-motion:reduce){.th *{animation:none!important;transition:none!important}}
 `;
 
     // ---------------------------------------------------------------- 组件
     function makeViews(store, ctx, t) {
       const useStore = () => useSyncExternalStore(store.subscribe, store.getSnapshot);
+      const MenuContext = createContext(() => {});
 
       const weekdayName = (iso) => t('weekdays').split(',')[weekdayOf(iso)];
+      const longDate = (iso) => t('dateLong', { m: Number(iso.slice(5, 7)), d: Number(iso.slice(8, 10)), w: weekdayName(iso) });
 
-      function dueLabel(task, today) {
-        if (!task.due) return { text: '', red: false };
-        if (task.state !== 'open') return { text: shortDate(task.due), red: false };
-        const diff = daysBetween(today, task.due);
-        if (diff < 0) return { text: t('late', { n: -diff }), red: true };
-        if (diff === 0) return { text: t('todayShort'), red: false };
-        if (diff === 1) return { text: t('tomorrow'), red: false };
-        return { text: `${shortDate(task.due)} ${t('weekday', { w: weekdayName(task.due) })}`, red: false };
+      function dueText(due, today) {
+        if (!due) return { text: '', tone: '' };
+        const diff = daysBetween(today, due);
+        const text = diff === 0 ? t('today') : diff === 1 ? t('tomorrow') : diff === -1 ? t('yesterday')
+          : diff > 1 && diff < 7 ? t('weekday', { w: weekdayName(due) })
+            : due.slice(0, 4) === today.slice(0, 4) ? shortDate(due) : `${due.slice(0, 4)}/${shortDate(due)}`;
+        return { text, tone: diff < 0 ? 'red' : diff === 0 ? 'today' : '' };
+      }
+
+      const sectionTitle = (title, today) => {
+        if (!Array.isArray(title)) return title;
+        if (title[0] !== 'day') return t(title[0]);
+        const label = dueText(title[1], today).text;
+        return label === shortDate(title[1]) ? longDate(title[1]) : `${label} · ${longDate(title[1])}`;
+      };
+
+      // ------------------------------------------------------------ 弹出菜单
+      /** 在日历里点选直接生效；手动输入的要按回车或点确定，避免输到一半就提交。 */
+      function DateField({ value, onSubmit }) {
+        const [draft, setDraft] = useState(value || '');
+        const typed = useRef(false);
+        const complete = (v) => /^(19|2\d)\d\d-\d\d-\d\d$/.test(v);
+        return h('div', { className: 'th-datefield' },
+          h('input', {
+            type: 'date', 'aria-label': t('pickDate'), value: draft,
+            onKeyDown: (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (complete(e.target.value)) onSubmit(e.target.value);
+              } else if (e.key.length === 1 || e.key.startsWith('Arrow')) {
+                typed.current = true;
+                e.stopPropagation();
+              }
+            },
+            onChange: (e) => {
+              setDraft(e.target.value);
+              if (!typed.current && complete(e.target.value)) onSubmit(e.target.value);
+            },
+          }),
+          h('button', { type: 'button', disabled: !complete(draft) || draft === value, onClick: () => onSubmit(draft) }, t('confirm')));
+      }
+
+      /** 整个面板同时只开一个菜单，按触发元素定位在面板内。 */
+      function useMenu(root) {
+        const [menu, setMenu] = useState(null);
+        const ref = useRef(null);
+        const open = (anchor, spec) => {
+          if (!anchor || !root.current) return;
+          const box = root.current.getBoundingClientRect();
+          const at = anchor.getBoundingClientRect();
+          setMenu({ ...spec, anchor, left: at.left - box.left, top: at.bottom - box.top + 4, above: at.top - box.top - 4 });
+        };
+        const close = (refocus) => {
+          if (refocus) menu?.anchor?.focus?.();
+          setMenu(null);
+        };
+        useEffect(() => {
+          const node = ref.current;
+          if (!menu || !node || !root.current) return undefined;
+          const box = root.current.getBoundingClientRect();
+          // 超出面板时往回收或翻到上面。
+          node.style.left = `${Math.max(8, Math.min(menu.left, box.width - node.offsetWidth - 8))}px`;
+          if (menu.top + node.offsetHeight > box.height - 8) {
+            node.style.top = `${Math.max(8, menu.above - node.offsetHeight)}px`;
+          }
+          node.querySelector('button,input')?.focus();
+          const outside = (e) => {
+            if (!node.contains(e.target) && !menu.anchor.contains(e.target)) setMenu(null);
+          };
+          document.addEventListener('pointerdown', outside, true);
+          return () => document.removeEventListener('pointerdown', outside, true);
+        }, [menu]);
+        const element = menu ? h('div', {
+          ref, className: 'th-menu', role: 'menu', 'aria-label': menu.title, style: { left: menu.left, top: menu.top },
+          onKeyDown: (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              close(true);
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const items = [...ref.current.querySelectorAll('button,input')];
+              const index = items.indexOf(document.activeElement);
+              items[(index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+            }
+          },
+        }, menu.groups.map((group, g) => h(Fragment, { key: g },
+          group.title ? h('div', { className: 'th-menu-title' }, group.title) : null,
+          group.items.map((item, i) => h('button', {
+            key: i, type: 'button', role: 'menuitem',
+            onClick: () => { close(true); item.onSelect(); },
+          }, h('span', { className: 'tick' }, item.checked ? icon('check', 13) : null), item.label,
+          item.hint ? h('span', { className: 'hint' }, item.hint) : null)),
+          group.date ? h(DateField, {
+            value: group.date.value,
+            onSubmit: (date) => { close(true); group.date.onSelect(date); },
+          }) : null))) : null;
+        return { open, close, element, isOpen: !!menu };
+      }
+
+      const dateMenu = (value, today, onSelect) => {
+        const monday = addDays(mondayOf(today), 7);
+        const option = (label, date) => ({ label, hint: longDate(date), checked: value === date, onSelect: () => onSelect(date) });
+        const items = [option(t('today'), today), option(t('tomorrow'), addDays(today, 1)), option(t('nextMonday'), monday)];
+        if (value) items.push({ label: t('clearDate'), onSelect: () => onSelect(null) });
+        return { title: t('date'), groups: [{ items, date: { value, onSelect } }] };
+      };
+      const choiceMenu = (title, options, value, onSelect) => ({
+        title,
+        groups: [{ items: options.map(([id, label]) => ({ label, checked: id === value, onSelect: () => onSelect(id) })) }],
+      });
+      const PRIORITY_OPTIONS = () => [['', t('none')], ['P0', 'P0'], ['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3']];
+      const STATUS_OPTIONS = () => ['ready', 'doing', 'review', 'blocked', 'idea'].map((s) => [s, t(`st_${s}`)]);
+
+      // ------------------------------------------------------------ 操作
+      const projectOf = (data, id) => data.projects.find((p) => p.id === id);
+      const writable = (state, task) => {
+        const project = projectOf(state.data, task.projectId);
+        return !state.stale && !!project?.ready && !project.error;
+      };
+      const ref = (task) => ({ projectId: task.projectId, number: task.number });
+
+      async function reopen(task, status) {
+        return store.act(task.key, { ...ref(task), action: 'reopen', status: status || 'ready' }, { quiet: true });
+      }
+
+      /** 完成或不做；成功后给撤销入口。 */
+      async function closeTask(task, action = 'done') {
+        const previous = task.status;
+        const result = await store.act(task.key, { ...ref(task), action, ifUpdated: task.updated }, { quiet: true });
+        if (result.error) return;
+        store.toast(t(action === 'done' ? 'completed' : 'markedWontdo', { title: task.title }), {
+          actionLabel: t('undo'), action: () => { store.dismiss(); void reopen(result.task, previous); },
+        });
+      }
+
+      const toggleDone = (task) => (isOpen(task) ? closeTask(task) : reopen(task, 'ready'));
+      const change = (task, changes) => store.act(task.key, { ...ref(task), action: 'update', changes, ifUpdated: task.updated });
+
+      /** 看板拖动或菜单只改状态，不会让 AI 开工。 */
+      function moveTo(task, lane) {
+        if (lane === 'done') return closeTask(task);
+        if (!isOpen(task)) return reopen(task, lane);
+        return change(task, { status: lane });
       }
 
       /** 刚建的工作区要等前端收到后才能开会话。 */
@@ -482,293 +875,275 @@ textarea.tb-input{height:auto;padding:8px;resize:vertical;width:100%}
         }
       }
 
-      /**
-       * startSession 自己会切到会话页。之后不能再调用 selectPanel，否则会取消这次导航。
-       */
-      function handToAi(task) {
+      /** startSession 自己会切到会话页。之后不能再切面板，否则会取消这次导航。 */
+      function handToAi(task, project) {
         return store.once(`ai:${task.key}`, async () => {
           try {
-            const { workspaceId } = await api('/workspace', { repo: task.repo });
+            const { workspaceId } = await api('/workspace', { projectId: task.projectId });
             await waitForWorkspace(workspaceId);
             ctx.uiWorkspace.startSession(workspaceId, {
-              prompt: t('aiPrompt', task), whenDraftExists: 'append',
+              prompt: t('aiPrompt', { project: project.name, repo: project.repo, number: task.number, title: task.title }),
+              whenDraftExists: 'append',
             });
           } catch (error) {
-            store.toast(t('aiFailed', { reason: error.message }), 'error');
+            store.toast(t('aiFailed', { reason: error.message }), { tone: 'error' });
           }
         });
       }
 
-      function toggleDone(task) {
-        const done = task.state === 'open';
-        return store.run(task.key, {
-          action: done ? 'done' : 'reopen', repo: task.repo, number: task.number, ifUpdated: task.updated,
-        }, t);
-      }
-
+      // ------------------------------------------------------------ 清单
       function CheckButton({ task, state }) {
         const pending = state.pending[task.key];
-        const on = pending?.action === 'done' || (task.state !== 'open' && pending?.action !== 'reopen');
+        const closing = pending?.action === 'done' || pending?.action === 'wontdo';
+        const on = closing || (!isOpen(task) && pending?.action !== 'reopen');
+        const label = t(isOpen(task) ? 'markDone' : 'reopen');
         return h('button', {
-          type: 'button', className: `tb-check${on ? ' on' : ''}`, disabled: state.stale || !!pending,
-          'aria-pressed': on, 'aria-label': `${t(on ? 'markUndone' : 'markDone')}：${task.title}`,
-          title: t(on ? 'markUndone' : 'markDone'), onClick: () => toggleDone(task),
-        }, icon(ICONS.check, 12));
+          type: 'button', className: `th-check${on ? ' done' : ''}${task.priority === 'P0' || task.priority === 'P1' ? ' high' : ''}`,
+          disabled: !!pending || !writable(state, task), 'aria-label': `${label}：${task.title}`, title: label,
+          onClick: (e) => { e.stopPropagation(); void toggleDone(task); },
+        }, icon('check', 11));
       }
 
-      function Meta({ task, showPlan }) {
+      function Meta({ task, state, showProject, showPlan }) {
+        const project = projectOf(state.data, task.projectId);
         const { done, total } = task.checklist;
-        return h('span', { className: 'tb-meta' },
-          h('span', null, task.project),
-          showPlan && task.plan ? h('span', null, task.plan.title) : null,
-          task.by ? h('span', null, t(`by_${task.by}`)) : null,
-          task.status === 'blocked' ? h('span', { className: 'tb-chip orange' }, t('st_blocked')) : null,
-          ['review', 'doing', 'idea'].includes(task.status)
-            ? h('span', { className: 'tb-chip' }, t(`st_${task.status}`)) : null,
-          total ? h('span', { className: 'tb-mini' },
-            h('span', { className: 'tb-bar', 'aria-hidden': true }, h('i', { style: { width: `${(done / total) * 100}%` } })),
-            `${done}/${total}`) : null);
+        const tone = { doing: ' green', blocked: ' orange' }[task.status] || '';
+        return h('div', { className: 'th-meta' },
+          showProject && project ? h('span', null, dot(project.color), project.name) : null,
+          ['doing', 'review', 'blocked', 'idea', 'wontdo'].includes(task.status)
+            ? h('span', { className: `th-tag${tone}` }, t(`st_${task.status}`)) : null,
+          showPlan && task.plan ? h('span', null, icon('plans', 12), task.plan.title) : null,
+          task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null,
+          total ? h('span', null, icon('steps', 12), `${done}/${total}`) : null,
+          task.by ? h('span', null, t(`by_${task.by}`)) : null);
       }
 
-      function Row({ task, state, onOpen, showPlan }) {
-        const asking = !!state.pending[`ai:${task.key}`];
-        const due = dueLabel(task, state.data.today);
-        return h('div', { className: `tb-row${state.pending[task.key] ? ' pending' : ''}${task.state === 'open' ? '' : ' closed'}` },
-          h(CheckButton, { task, state }),
-          h('button', { type: 'button', className: 'tb-main', onClick: () => onOpen(task.key) },
-            h('span', { className: 'tb-name' }, task.title),
-            h(Meta, { task, showPlan })),
-          task.state === 'open' ? h('button', {
-            type: 'button', className: 'tb-btn small tb-ai', disabled: asking, onClick: () => handToAi(task),
-            'aria-label': `${t('askAi')}：${task.title}`,
-          }, icon(ICONS.spark, 13), h('span', null, t('askAi'))) : null,
-          h('span', { className: `tb-date${due.red ? ' red' : ''}` }, due.text));
-      }
-
-      function Section({ title, tone, tasks, state, onOpen, collapsible, preview, showPlan }) {
-        const [open, setOpen] = useState(!collapsible && !preview);
-        if (!tasks.length) return null;
-        const shown = open ? tasks : tasks.slice(0, preview || 0);
-        const foldable = collapsible || (preview && tasks.length > preview);
-        return h('section', { className: 'tb-section' },
-          h('div', { className: `tb-sectionhead${tone ? ` ${tone}` : ''}` },
-            h('h2', null, title), h('span', { className: 'tb-count' }, tasks.length),
-            foldable ? h('button', { type: 'button', className: 'tb-btn small', 'aria-expanded': open, onClick: () => setOpen(!open) },
-              open ? t('hide') : preview ? t('showMore', { n: tasks.length - preview }) : t('show')) : null),
-          shown.length ? h('div', { className: 'tb-list' },
-            shown.map((task) => h(Row, { key: task.key, task, state, onOpen, showPlan }))) : null);
-      }
-
-      function Empty({ title, hint }) {
-        return h('div', { className: 'tb-empty' }, h('strong', null, title), hint);
-      }
-
-      function TodayView({ state, filter, onOpen }) {
-        const byKey = new Map(state.data.tasks.map((task) => [task.key, task]));
-        const pick = (name) => (state.data.buckets[name] || []).map((key) => byKey.get(key)).filter(filter);
-        const groups = [['overdue', 'overdue', 'red'], ['today', 'dueToday'], ['doing', 'doing'],
-          ['upcoming', 'upcoming'], ['review', 'review']];
-        const sections = groups.map(([name, label, tone]) => ({ name, label, tone, tasks: pick(name) }));
-        const urgent = sections.slice(0, 2).some((s) => s.tasks.length);
-        return h(React.Fragment, null,
-          urgent ? null : h(Empty, { title: t('emptyToday'), hint: t('emptyTodayHint') }),
-          sections.map((s) => h(Section, {
-            key: s.name, title: t(s.label), tone: s.tone, tasks: s.tasks, state, onOpen, showPlan: false,
-            preview: s.name === 'review' ? 3 : 0,
-          })));
-      }
-
-      function planTime(plan) {
-        if (plan.days_left === null) return '';
-        if (plan.days_left > 0) return t('daysLeft', { n: plan.days_left });
-        return plan.days_left === 0 ? t('lastDay') : t('expired', { n: -plan.days_left });
-      }
-
-      function PlanSummary({ plan }) {
-        return h(React.Fragment, null,
-          h('span', { className: 'tb-planhead' },
-            h('span', { className: 'tb-planname' }, plan.title),
-            h('span', { className: 'tb-meta' }, plan.project),
-            h('span', { className: 'tb-spacer' }),
-            h('span', { className: 'tb-meta' }, planTime(plan))),
-          h('span', {
-            className: 'tb-bar', role: 'progressbar', 'aria-label': plan.title,
-            'aria-valuemin': 0, 'aria-valuemax': plan.total, 'aria-valuenow': plan.done,
-          }, h('i', { style: { width: `${plan.total ? (plan.done / plan.total) * 100 : 0}%` } })),
-          h('span', { className: 'tb-meta' },
-            h('span', null, t('progress', plan)),
-            plan.next ? h('span', null, `${t('nextLine', { title: plan.next.title })}${plan.next.due ? ` · ${shortDate(plan.next.due)}` : ''}`) : null,
-            h('span', { className: 'tb-spacer' }),
-            plan.overdue ? h('span', { className: 'tb-chip red' }, t('overdueCount', { n: plan.overdue })) : null,
-            plan.blocked ? h('span', { className: 'tb-chip orange' }, t('blockedCount', { n: plan.blocked })) : null));
-      }
-
-      function PlansView({ state, filter, projectFilter, onOpen, onPlan }) {
-        const plans = state.data.plans.filter((p) => p.state === 'open' && (!projectFilter || p.repo === projectFilter));
-        const loose = state.data.tasks.filter((task) => filter(task) && task.state === 'open' && !task.plan);
-        return h(React.Fragment, null,
-          plans.length ? null : h(Empty, { title: t('emptyPlans'), hint: t('emptyPlansHint') }),
-          plans.map((plan) => h('button', {
-            key: `${plan.repo}/${plan.id}`, type: 'button', className: 'tb-plan',
-            onClick: () => onPlan(`${plan.repo}/${plan.id}`),
-          }, h(PlanSummary, { plan }))),
-          h(Section, { title: t('others'), tasks: loose, state, onOpen, collapsible: true }));
-      }
-
-      function PlanDetail({ state, plan, onOpen, onBack }) {
-        const [showDone, setShowDone] = useState(false);
-        const tasks = state.data.tasks.filter((task) => task.repo === plan.repo && task.plan?.id === plan.id
-          && task.status !== 'wontdo' && (showDone || task.state === 'open'));
-        const groups = new Map();
-        for (const task of tasks) {
-          const week = task.due ? mondayOf(task.due) : '';
-          if (!groups.has(week)) groups.set(week, []);
-          groups.get(week).push(task);
-        }
-        const label = (week) => (week ? `${shortDate(week)} – ${shortDate(addDays(week, 6))}` : t('noDue'));
-        return h(React.Fragment, null,
-          h('div', { className: 'tb-section tb-tools' },
-            h('button', { type: 'button', className: 'tb-btn small', onClick: onBack }, icon(ICONS.left, 13), t('back')),
-            h('span', { className: 'tb-spacer' }),
-            h('label', { className: 'tb-meta' },
-              h('input', { type: 'checkbox', checked: showDone, onChange: (e) => setShowDone(e.target.checked) }), t('showDone'))),
-          h('div', { className: 'tb-plan' }, h(PlanSummary, { plan })),
-          plan.description ? h(PlanDescription, { text: plan.description }) : null,
-          [...groups.keys()].sort((a, b) => (a || '9').localeCompare(b || '9')).map((week) => h(Section, {
-            key: week || 'none', title: label(week), tasks: groups.get(week), state, onOpen,
-          })));
-      }
-
-      function PlanDescription({ text }) {
-        const [open, setOpen] = useState(false);
-        return h('section', { className: 'tb-section' },
-          h('button', { type: 'button', className: 'tb-btn small', 'aria-expanded': open, onClick: () => setOpen(!open) },
-            icon(open ? ICONS.down : ICONS.right, 13), t('planGoal')),
-          open ? h(Markdown, { source: text }) : null);
-      }
-
-      const COLUMNS = [
-        { id: 'idea', label: 'st_idea', has: (x) => x.status === 'idea' },
-        { id: 'ready', label: 'st_ready', has: (x) => x.state === 'open' && ['', 'ready'].includes(x.status) },
-        { id: 'doing', label: 'st_doing', has: (x) => x.status === 'doing' },
-        { id: 'review', label: 'st_review', has: (x) => x.status === 'review' },
-        { id: 'blocked', label: 'st_blocked', has: (x) => x.status === 'blocked' },
-        { id: 'done', label: 'st_done', has: (x) => x.status === 'done' },
-      ];
-
-      /** 看板拖动或下拉只改状态，不会让 AI 开工。 */
-      function moveTo(task, column) {
-        const base = { repo: task.repo, number: task.number, ifUpdated: task.updated };
-        if (column === 'done') return store.run(task.key, { ...base, action: 'done' }, t);
-        if (task.state !== 'open') return store.run(task.key, { ...base, action: 'reopen', status: column }, t);
-        return store.run(task.key, { ...base, action: 'status', status: column }, t);
-      }
-
-      function Card({ task, state, column, onOpen }) {
-        const due = dueLabel(task, state.data.today);
-        const locked = state.stale || !!state.pending[task.key];
+      function Row({ task, state, ui }) {
+        const menu = useContext(MenuContext);
+        const { picking, picked } = ui;
+        const chosen = picked.has(task.key);
+        const due = isOpen(task) ? dueText(task.due, state.data.today) : { text: task.closed ? shortDate(task.closed) : '', tone: '' };
+        const activate = () => (picking ? ui.toggle(task.key) : ui.open(task.key));
+        const canWrite = writable(state, task) && !state.pending[task.key];
         return h('div', {
-          className: `tb-card${state.pending[task.key] ? ' pending' : ''}`, draggable: !locked,
-          onDragStart: (e) => e.dataTransfer.setData('text/plain', task.key),
+          className: `th-row${state.pending[task.key] ? ' pending' : ''}${isOpen(task) ? '' : ' closed'}${ui.sel === task.key || chosen ? ' sel' : ''}`,
+          tabIndex: 0, 'data-key': task.key, onClick: activate,
+          onKeyDown: (e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              activate();
+            }
+          },
         },
-          h('button', { type: 'button', className: 'tb-main', onClick: () => onOpen(task.key) },
-            h('span', { className: 'tb-name' }, task.title),
-            h(Meta, { task }),
-            due.text ? h('span', { className: `tb-meta${due.red ? ' tb-date red' : ''}` }, due.text) : null),
-          h('select', {
-            className: 'tb-input tb-move', disabled: locked,
-            value: (state.pending[task.key]?.action === 'done' ? 'done' : state.pending[task.key]?.status) || column,
-            'aria-label': `${t('status')}：${task.title}`, onChange: (e) => moveTo(task, e.target.value),
-          }, COLUMNS.map((c) => h('option', { key: c.id, value: c.id }, t(c.label)))));
+        picking
+          ? h('span', { className: `th-box${chosen ? ' on' : ''}`, role: 'checkbox', 'aria-checked': chosen, 'aria-label': t('selectItem', { title: task.title }) }, icon('check', 11))
+          : h(CheckButton, { task, state }),
+        h('div', { className: 'th-body' },
+          h('div', { className: 'th-name' }, task.title),
+          h(Meta, { task, state, showProject: ui.showProject, showPlan: ui.showPlan })),
+        due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
+        picking || !isOpen(task) ? null : h('div', { className: 'th-acts', onClick: (e) => e.stopPropagation() },
+          h('button', {
+            type: 'button', className: 'th-ib', disabled: !canWrite, title: t('changeDate'), 'aria-label': `${t('changeDate')}：${task.title}`,
+            onClick: (e) => menu(e.currentTarget, dateMenu(task.due, state.data.today, (due_) => change(task, { due: due_ }))),
+          }, icon('cal', 14)),
+          h('button', {
+            type: 'button', className: 'th-ib', title: t('askAi'), 'aria-label': `${t('askAi')}：${task.title}`,
+            disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, projectOf(state.data, task.projectId)),
+          }, icon('spark', 14))));
       }
 
-      function Column({ column, tasks, state, onOpen }) {
+      const Empty = ({ title, hint, mark }) => h('div', { className: 'th-empty' }, mark ? icon(mark, 34) : null, h('strong', null, title), hint);
+
+      function Sections({ sections, state, ui, limit }) {
+        const [all, setAll] = useState(false);
+        let budget = all || !limit ? Infinity : limit;
+        const total = sections.reduce((n, s) => n + s.tasks.length, 0);
+        const shown = sections.map((s) => {
+          const tasks = s.tasks.slice(0, Math.max(0, budget));
+          budget -= tasks.length;
+          return { ...s, shownTasks: tasks };
+        }).filter((s) => s.shownTasks.length);
+        return h(Fragment, null,
+          shown.map((s) => h('section', { key: s.id, className: 'th-sec' },
+            h('div', { className: `th-sec-head${s.tone ? ` ${s.tone}` : ''}` },
+              h('h2', null, sectionTitle(s.title, state.data.today)), h('span', { className: 'n' }, s.tasks.length)),
+            s.shownTasks.map((task) => h(Row, { key: task.key, task, state, ui })))),
+          !all && limit && total > limit
+            ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setAll(true) }, t('showMore', { n: total - limit })))
+            : null);
+      }
+
+      // ------------------------------------------------------------ 看板
+      function Card({ task, state, ui }) {
+        const menu = useContext(MenuContext);
+        const project = projectOf(state.data, task.projectId);
+        const due = isOpen(task) ? dueText(task.due, state.data.today) : { text: task.closed ? shortDate(task.closed) : '', tone: '' };
+        const locked = !writable(state, task) || !!state.pending[task.key];
+        return h('article', {
+          className: `th-card${state.pending[task.key] ? ' pending' : ''}${ui.sel === task.key ? ' sel' : ''}`,
+          draggable: !locked, tabIndex: 0, 'data-key': task.key,
+          onDragStart: (e) => e.dataTransfer.setData('text/plain', task.key),
+          onClick: () => ui.open(task.key),
+          onKeyDown: (e) => { if (e.target === e.currentTarget && e.key === 'Enter') ui.open(task.key); },
+        },
+        h('div', null, task.title),
+        h('div', { className: 'th-meta' },
+          ui.showProject && project ? h('span', null, dot(project.color), project.name) : null,
+          due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
+          task.checklist.total ? h('span', null, icon('steps', 12), `${task.checklist.done}/${task.checklist.total}`) : null,
+          task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null),
+        h('button', {
+          type: 'button', className: 'th-ib th-move', disabled: locked, title: t('move'), 'aria-label': `${t('move')}：${task.title}`,
+          onClick: (e) => {
+            e.stopPropagation();
+            menu(e.currentTarget, choiceMenu(t('move'), LANES.map((l) => [l, t(`st_${l}`)]), laneOf(task), (lane) => lane !== laneOf(task) && moveTo(task, lane)));
+          },
+        }, icon('more', 14)));
+      }
+
+      function Lane({ lane, tasks, state, ui }) {
         const [over, setOver] = useState(false);
         const [all, setAll] = useState(false);
-        const shown = all ? tasks : tasks.slice(0, 30);
+        const limit = lane === 'done' ? 6 : 30;
+        const shown = all ? tasks : tasks.slice(0, limit);
+        const name = t(`st_${lane}`);
         return h('section', {
-          className: `tb-col${over ? ' over' : ''}`, 'aria-label': t(column.label),
+          className: `th-lane${over ? ' over' : ''}`, 'aria-label': name,
           onDragOver: (e) => { e.preventDefault(); setOver(true); },
           onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); },
           onDrop: (e) => {
             e.preventDefault();
             setOver(false);
             const task = state.data.tasks.find((x) => x.key === e.dataTransfer.getData('text/plain'));
-            if (task && !state.stale && !column.has(task)) moveTo(task, column.id);
+            if (task && writable(state, task) && laneOf(task) !== lane) void moveTo(task, lane);
           },
         },
-          h('div', { className: 'tb-sectionhead' }, h('span', null, t(column.label)), h('span', { className: 'tb-count' }, tasks.length)),
-          shown.map((task) => h(Card, { key: task.key, task, state, column: column.id, onOpen })),
-          tasks.length ? null : h('div', { className: 'tb-meta' }, t('emptyColumn')),
-          shown.length < tasks.length
-            ? h('button', { type: 'button', className: 'tb-btn small tb-section', onClick: () => setAll(true) }, t('showAll', { n: tasks.length }))
-            : null);
+        h('div', { className: 'th-lane-head' }, h('span', null, name), h('span', { className: 'n' }, tasks.length),
+          lane === 'done' ? null : h('button', {
+            type: 'button', className: 'th-ib', 'aria-label': t('laneAdd', { name }), title: t('laneAdd', { name }), onClick: () => ui.quickInto(lane),
+          }, icon('plus', 14))),
+        shown.map((task) => h(Card, { key: task.key, task, state, ui })),
+        tasks.length ? null : h('div', { className: 'th-meta' }, t('laneEmpty')),
+        shown.length < tasks.length
+          ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setAll(true) }, t('laneMore', { n: tasks.length - shown.length })))
+          : null);
       }
 
-      function BoardView({ state, filter, onOpen }) {
-        const tasks = state.data.tasks.filter(filter);
-        return h('div', { className: 'tb-cols' }, COLUMNS.map((column) => {
-          let list = tasks.filter(column.has);
-          if (column.id === 'done') list = [...list].sort((a, b) => (b.closed || '').localeCompare(a.closed || ''));
-          return h(Column, { key: column.id, column, tasks: list, state, onOpen });
+      function Board({ tasks, state, ui }) {
+        return h('div', { className: 'th-board' }, LANES.map((lane) => {
+          const list = tasks.filter((task) => laneOf(task) === lane)
+            .sort(lane === 'done' ? (a, b) => (b.closedAt || '').localeCompare(a.closedAt || '') : COMPARE.due);
+          return h(Lane, { key: lane, lane, tasks: list, state, ui });
         }));
       }
 
+      // ------------------------------------------------------------ 方案
+      const planKey = (plan) => `${plan.projectId}/${plan.id}`;
+
+      function planTime(plan) {
+        if (!plan.due) return '';
+        const date = t('planDue', { date: t('monthDay', { m: Number(plan.due.slice(5, 7)), d: Number(plan.due.slice(8, 10)) }) });
+        const rest = plan.daysLeft > 0 ? t('daysLeft', { n: plan.daysLeft }) : plan.daysLeft === 0 ? t('lastDay') : t('expired', { n: -plan.daysLeft });
+        return `${date} · ${rest}`;
+      }
+
+      function PlanSummary({ plan, state }) {
+        const project = projectOf(state.data, plan.projectId);
+        return h(Fragment, null,
+          h('span', { className: 'th-planhead' }, dot(project?.color), plan.title,
+            h('small', null, [project?.name, planTime(plan)].filter(Boolean).join(' · '))),
+          h('span', {
+            className: 'th-bar', role: 'progressbar', 'aria-label': plan.title,
+            'aria-valuemin': 0, 'aria-valuemax': plan.total, 'aria-valuenow': plan.done,
+          }, h('i', { style: { width: `${plan.total ? (plan.done / plan.total) * 100 : 0}%` } })),
+          h('span', { className: 'th-meta' },
+            h('span', null, `${plan.done} / ${plan.total}`),
+            plan.next ? h('span', null, t('next', { title: plan.next.title })) : null,
+            plan.overdue ? h('span', { className: 'th-tag red' }, t('overdueCount', { n: plan.overdue })) : null,
+            plan.blocked ? h('span', { className: 'th-tag orange' }, t('blockedCount', { n: plan.blocked })) : null));
+      }
+
+      function PlanDetail({ plan, state, ui, mode, filters }) {
+        const [showDone, setShowDone] = useState(false);
+        const [showGoal, setShowGoal] = useState(false);
+        const tasks = state.data.tasks.filter((x) => x.projectId === plan.projectId && x.plan?.id === plan.id
+          && x.status !== 'wontdo' && matches(x, filters));
+        const listed = tasks.filter((x) => showDone || isOpen(x));
+        const weeks = [...new Set(listed.map((x) => (x.due ? mondayOf(x.due) : '')))].sort((a, b) => (a || '9').localeCompare(b || '9'));
+        const sections = weeks.map((week) => ({
+          id: week || 'none', title: week ? `${shortDate(week)} – ${shortDate(addDays(week, 6))}` : t('noDate'),
+          tasks: listed.filter((x) => (x.due ? mondayOf(x.due) : '') === week).sort(COMPARE.due),
+        }));
+        return h(Fragment, null,
+          h('div', { className: 'th-actions' },
+            h('button', { type: 'button', className: 'th-btn small', onClick: () => ui.openPlan(null) }, icon('left', 13), t('back')),
+            plan.description ? h('button', { type: 'button', className: 'th-btn small', 'aria-expanded': showGoal, onClick: () => setShowGoal(!showGoal) }, t('planGoal')) : null,
+            h('span', { className: 'th-spacer' }),
+            mode === 'list' ? h('label', { className: 'th-meta' },
+              h('input', { type: 'checkbox', checked: showDone, onChange: (e) => setShowDone(e.target.checked) }), t('showDone')) : null),
+          h('div', { className: 'th-plan' }, h(PlanSummary, { plan, state })),
+          showGoal ? h(Markdown, { source: plan.description }) : null,
+          mode === 'board' ? h(Board, { tasks, state, ui }) : h(Sections, { sections, state, ui }));
+      }
+
+      // ------------------------------------------------------------ 详情
       function CopyButton({ value }) {
         const [copied, setCopied] = useState(false);
         return h('button', {
-          type: 'button', className: 'tb-btn small tb-copy',
+          type: 'button', className: 'th-ib', title: t(copied ? 'copied' : 'copy'), 'aria-label': t('copy'),
           onClick: async () => {
             try {
               await navigator.clipboard.writeText(value);
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             } catch {
-              store.toast(t('copyFailed'), 'error');
+              store.toast(t('copyFailed'), { tone: 'error' });
             }
           },
-        }, t(copied ? 'copied' : 'copy'));
+        }, icon(copied ? 'check' : 'copy', 14));
       }
 
-      function Markdown({ source, onCheck, disabled, checks: pending }) {
-        return h('div', { className: 'tb-md' }, parseMarkdown(source).map((block, key) => {
+      function Markdown({ source, onCheck, disabled, checks }) {
+        return h('div', { className: 'th-md' }, parseMarkdown(source).map((block, key) => {
           if (block.type === 'heading') return h('h3', { key }, inline(block.text));
           if (block.type === 'paragraph') return h('p', { key }, inline(block.text));
           if (block.type === 'quote') return h('blockquote', { key }, inline(block.text));
           if (block.type === 'rule') return h('hr', { key });
           if (block.type === 'code') {
-            return h('div', { key, className: 'tb-code' }, h(CopyButton, { value: block.text }), h('pre', null, block.text));
+            return h('div', { key, className: 'th-code' }, h(CopyButton, { value: block.text }), h('pre', null, block.text));
           }
           if (block.type === 'table') {
             return h('table', { key }, h('tbody', null, block.rows.map((row, r) => h('tr', { key: r },
               row.map((cell, c) => h(r === 0 ? 'th' : 'td', { key: c }, inline(cell)))))));
           }
-          const checks = block.items.every((item) => item.index !== undefined);
-          return h(block.ordered ? 'ol' : 'ul', { key, className: checks ? 'checks' : undefined },
+          const allChecks = block.items.every((item) => item.index !== undefined);
+          return h(block.ordered ? 'ol' : 'ul', { key, className: allChecks ? 'checks' : undefined },
             block.items.map((item, n) => {
               if (item.index === undefined) return h('li', { key: n }, inline(item.text));
-              const checked = pending?.[item.index] ?? item.checked;
-              return h('li', { key: n }, h('label', null,
-                h('input', {
-                  type: 'checkbox', checked, disabled: disabled || !onCheck,
-                  onChange: (e) => onCheck?.(item, e.target.checked),
-                }),
-                h('span', { className: checked ? 'tb-closed' : undefined }, inline(item.text))));
+              const checked = checks?.[item.index] ?? item.checked;
+              return h('li', { key: n }, h('label', { className: checked ? 'on' : undefined },
+                h('input', { type: 'checkbox', checked, disabled: disabled || !onCheck, onChange: (e) => onCheck?.(item, e.target.checked) }),
+                h('span', null, inline(item.text))));
             }));
         }));
       }
 
-      function Drawer({ task, state, onClose }) {
+      function Detail({ task, state, onClose }) {
+        const menu = useContext(MenuContext);
         const [detail, setDetail] = useState(null);
         const [error, setError] = useState(null);
-        const [note, setNote] = useState('');
-        const [checks, setChecks] = useState({});
         const [attempt, setAttempt] = useState(0);
-        const ref = useRef(null);
+        const [titleDraft, setTitle] = useState(null);
+        const [bodyDraft, setBody] = useState(null);
+        const [note, setNote] = useState('');
+        const [clash, setClash] = useState(false);
+        const [checks, setChecks] = useState({});
         useEffect(() => {
           let live = true;
           setError(null);
-          api(`/task?repo=${encodeURIComponent(task.repo)}&number=${task.number}`)
+          api(`/task?projectId=${encodeURIComponent(task.projectId)}&number=${task.number}`)
             .then((result) => {
               if (!live) return;
               setDetail(result);
@@ -776,190 +1151,899 @@ textarea.tb-input{height:auto;padding:8px;resize:vertical;width:100%}
             })
             .catch((e) => live && setError(e.message));
           return () => { live = false; };
-        }, [task.key, task.updated, attempt]);
+        }, [task.updated, attempt]);
+
+        const project = projectOf(state.data, task.projectId);
+        const pending = !!state.pending[task.key];
+        const canWrite = writable(state, task);
+        const locked = !canWrite || pending;
+        const open = isOpen(task);
+        const current = { ...task, updated: detail && detail.updated > task.updated ? detail.updated : task.updated };
+        const plans = state.data.plans.filter((p) => p.projectId === task.projectId && (p.state === 'open' || p.id === task.plan?.id));
+        const due = dueText(task.due, state.data.today);
+
+        /** 保存文字；冲突时保留输入。 */
+        const saveText = async (changes, keep) => {
+          const result = await change(current, changes);
+          if (result.error) {
+            if (result.status === 409) setClash(true);
+            setAttempt((n) => n + 1);
+            return false;
+          }
+          setClash(false);
+          keep(null);
+          return true;
+        };
+        const saveTitle = () => {
+          if (titleDraft === null) return;
+          const value = titleDraft.replace(/\s*\n\s*/g, ' ').trim();
+          if (!value || value === task.title) setTitle(null);
+          else void saveText({ title: value }, setTitle);
+        };
+        const toggle = async (item, checked) => {
+          setChecks((c) => ({ ...c, [item.index]: checked }));
+          const result = await store.act(task.key, { ...ref(task), action: 'check', index: item.index, checked, expect: item.text });
+          if (result.error) setChecks(({ [item.index]: _, ...rest }) => rest);
+          setAttempt((n) => n + 1);
+        };
+        const addNote = async () => {
+          const result = await store.act(task.key, { ...ref(task), action: 'note', text: note });
+          if (result.error) return;
+          setNote('');
+          setAttempt((n) => n + 1);
+        };
+        const prop = (label, node) => h(Fragment, null, h('dt', null, label), h('dd', null, node));
+        const pickProp = (text, spec, extra = {}) => h('button', {
+          type: 'button', className: `th-prop${extra.tone ? ` ${extra.tone}` : ''}`, disabled: locked || extra.disabled,
+          onClick: (e) => menu(e.currentTarget, spec()),
+        }, extra.icon ? icon(extra.icon, 14) : null, text);
+        const statusText = t(`st_${task.status || 'ready'}`);
+
+        return h('aside', { className: 'th-detail', 'aria-label': task.title },
+          h('div', { className: 'th-dhead' }, dot(project?.color), h('span', null, `${project?.name} · #${task.number}`), h('span', { className: 'th-spacer' }),
+            task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
+            open ? h('button', {
+              type: 'button', className: 'th-ib', disabled: locked, title: t('more'), 'aria-label': t('more'),
+              onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: [{ label: t('wontdo'), onSelect: () => closeTask(current, 'wontdo') }] }] }),
+            }, icon('more')) : null,
+            h('button', { type: 'button', className: 'th-ib', 'aria-label': t('close'), title: t('close'), onClick: onClose }, icon('close'))),
+          h('div', { className: 'th-dbody' },
+            h('div', { className: 'th-dtitle' }, h(CheckButton, { task: current, state }),
+              h('textarea', {
+                rows: 1, 'aria-label': t('titleLabel'), value: titleDraft ?? task.title, disabled: !canWrite, maxLength: 250,
+                onChange: (e) => setTitle(e.target.value), onBlur: saveTitle,
+                onKeyDown: (e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.target.blur();
+                  } else if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setTitle(null);
+                  }
+                },
+              })),
+            clash ? h('div', { className: 'th-banner', role: 'alert' }, icon('warn', 14), h('span', null, t('draftKept'))) : null,
+            !canWrite && !state.stale && project && !project.ready ? h('div', { className: 'th-banner' }, h('span', null, t('readOnly'))) : null,
+            h('dl', { className: 'th-props' },
+              prop(t('status'), pickProp(statusText, () => choiceMenu(t('status'), STATUS_OPTIONS(), task.status || 'ready', (status) => change(current, { status })), { disabled: !open })),
+              prop(t('due'), pickProp(task.due ? (due.tone === 'red' && open ? t('overdueMark', { date: due.text }) : due.text) : t('addDate'),
+                () => dateMenu(task.due, state.data.today, (value) => change(current, { due: value })),
+                { icon: 'cal', tone: due.tone === 'red' && open ? 'red' : '' })),
+              prop(t('priority'), pickProp(task.priority || t('none'),
+                () => choiceMenu(t('priority'), PRIORITY_OPTIONS(), task.priority, (p) => change(current, { priority: p || null })), { icon: 'flag' })),
+              prop(t('plan'), pickProp(task.plan?.title || t('none'),
+                () => choiceMenu(t('plan'), [[null, t('noPlan')], ...plans.map((p) => [p.id, p.title])], task.plan?.id ?? null, (id) => change(current, { planId: id })))),
+              prop(t('actor'), pickProp(t(`by_${task.by || 'none'}`),
+                () => choiceMenu(t('actor'), [['', t('by_none')], ['me', t('by_me')], ['ai', t('by_ai')], ['both', t('by_both')]], task.by, (by) => change(current, { by: by || null }))))),
+            error ? h('div', { className: 'th-banner error', role: 'alert' }, h('span', null, error),
+              h('button', { type: 'button', className: 'th-btn small', onClick: () => setAttempt((n) => n + 1) }, t('retry'))) : null,
+            !detail ? (error ? null : h('div', { className: 'th-skel', 'aria-label': t('loading') })) : h(Fragment, null,
+              h('div', { className: 'th-h' }, t('description'),
+                bodyDraft === null ? h('button', { type: 'button', className: 'th-btn small', disabled: locked, onClick: () => setBody(detail.body) }, t('edit')) : null),
+              bodyDraft === null
+                ? (detail.body ? h(Markdown, { source: detail.body, disabled: locked, checks, onCheck: canWrite ? toggle : null })
+                  : h('p', { className: 'th-meta' }, t('noBody')))
+                : h(Fragment, null,
+                  h('textarea', {
+                    className: 'th-ta', rows: Math.min(20, Math.max(6, bodyDraft.split('\n').length + 1)), autoFocus: true,
+                    'aria-label': t('bodyLabel'), value: bodyDraft, onChange: (e) => setBody(e.target.value),
+                  }),
+                  h('div', { className: 'th-actions' },
+                    h('button', { type: 'button', className: 'th-btn primary small', disabled: locked, onClick: () => saveText({ body: bodyDraft }, setBody) }, t('save')),
+                    h('button', { type: 'button', className: 'th-btn small', onClick: () => { setBody(null); setClash(false); } }, t('cancel')))),
+              h('div', { className: 'th-h' }, t('notes')),
+              detail.comments.map((c, key) => h('div', { key, className: 'th-note' },
+                h('span', { className: 'th-avatar', 'aria-hidden': true }, c.ai ? 'AI' : (c.author[0] || '?').toUpperCase()),
+                h('div', null, h('small', null, `${c.report ? t('aiResult') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body))),
+              h('textarea', {
+                className: 'th-ta', rows: 2, placeholder: t('addNote'), 'aria-label': t('addNote'),
+                value: note, disabled: !canWrite, onChange: (e) => setNote(e.target.value),
+              }),
+              note.trim() ? h('div', { className: 'th-actions' },
+                h('button', { type: 'button', className: 'th-btn small', disabled: locked, onClick: addNote }, t('addNoteButton'))) : null)),
+          h('div', { className: 'th-dfoot' },
+            open ? h('button', { type: 'button', className: 'th-btn primary', disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, project) }, icon('spark', 14), t('askAi')) : null,
+            h('button', { type: 'button', className: 'th-btn', disabled: locked, onClick: () => toggleDone(current) }, icon('check', 14), t(open ? 'finish' : 'reopen'))));
+      }
+
+      // ------------------------------------------------------------ 快速添加
+      function QuickAdd({ state, view, preset, inputRef }) {
+        const menu = useContext(MenuContext);
+        const targets = state.data.projects.filter((p) => p.ready && !p.error);
+        const fallback = targets.find((p) => p.id === view) || targets.find((p) => p.id === INBOX) || targets[0];
+        const defaults = { due: view === 'today' ? state.data.today : null, projectId: null, priority: '', planId: null };
+        const [title, setTitle] = useState('');
+        const [focused, setFocused] = useState(false);
+        const [choosing, setChoosing] = useState(false);
+        useEffect(() => { if (!menu.isOpen) setChoosing(false); }, [menu.isOpen]);
+        const [values, setValues] = useState(defaults);
+        const pressing = useRef(false);
+        // 点别处时等这次点击结束再收起，否则清单在按下和松开之间上移，点击会落到别的行。
+        useEffect(() => {
+          const down = () => { pressing.current = true; };
+          const up = () => { pressing.current = false; };
+          document.addEventListener('pointerdown', down, true);
+          document.addEventListener('pointerup', up, true);
+          return () => {
+            document.removeEventListener('pointerdown', down, true);
+            document.removeEventListener('pointerup', up, true);
+          };
+        }, []);
+        const blur = (e) => {
+          const form = e.currentTarget;
+          if (form.contains(e.relatedTarget)) return;
+          if (!pressing.current) setFocused(false);
+          else document.addEventListener('pointerup', () => setTimeout(() => {
+            if (!form.contains(document.activeElement)) setFocused(false);
+          }, 0), { once: true });
+        };
+        useEffect(() => { setValues({ ...defaults, planId: preset?.planId ?? null }); }, [view, preset]);
+        const project = targets.find((p) => p.id === values.projectId) || fallback;
+        const plans = project ? state.data.plans.filter((p) => p.projectId === project.id && p.state === 'open') : [];
+        const plan = plans.find((p) => p.id === values.planId);
+        const busy = !!state.pending.create;
+        const disabled = !project || state.stale;
+        const status = view === 'idea' ? 'idea' : preset?.status || 'ready';
+        const due = values.due ? dueText(values.due, state.data.today).text : null;
+        const patch = (next) => setValues((v) => ({ ...v, ...next }));
+        const expanded = focused || title || choosing;
+
+        async function submit(e) {
+          e.preventDefault();
+          if (!title.trim() || disabled || busy) return;
+          const input = { title: title.trim(), status, due: values.due || undefined, priority: values.priority || undefined, planId: plan?.id };
+          const result = await store.act('create', { action: 'create', projectId: project.id, input }, { quiet: true });
+          if (result.error) return;
+          setTitle('');
+          setValues({ ...defaults, projectId: values.projectId, planId: preset?.planId ?? null });
+          store.toast(project.id === view ? t('created') : t('createdIn', { name: project.name }));
+        }
+
+        const chip = (label, set, spec, lead) => h('button', {
+          type: 'button', className: `th-chip${set ? ' set' : ''}`, disabled,
+          // 点芯片时不让输入框失焦，芯片才不会消失。
+          onMouseDown: (e) => e.preventDefault(),
+          onClick: (e) => { setChoosing(true); menu(e.currentTarget, spec()); },
+        }, lead, label);
+
+        return h('form', {
+          className: 'th-quick', onSubmit: submit,
+          onFocus: () => setFocused(true),
+          onBlur: blur,
+        },
+        h('div', { className: 'th-quick-line' }, icon('plus'),
+          h('input', {
+            ref: inputRef, value: title, maxLength: 250, disabled, onChange: (e) => setTitle(e.target.value),
+            placeholder: t(!project ? 'quickNone' : status === 'idea' ? 'quickIdea' : 'quick'), 'aria-label': t('quick'),
+            onKeyDown: (e) => {
+              if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault();
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setTitle('');
+                e.target.blur();
+              }
+            },
+          }),
+          h('span', { className: 'th-kbd', 'aria-hidden': true }, 'N')),
+        expanded && project ? h('div', { className: 'th-chips' },
+          chip(due || t('date'), !!values.due, () => dateMenu(values.due, state.data.today, (value) => patch({ due: value })), icon('cal', 12)),
+          chip(project.name, false, () => choiceMenu(t('project'), targets.map((p) => [p.id, p.name]), project.id, (id) => patch({ projectId: id, planId: null })), dot(project.color)),
+          chip(values.priority || t('priority'), !!values.priority, () => choiceMenu(t('priority'), PRIORITY_OPTIONS(), values.priority, (priority) => patch({ priority })), icon('flag', 12)),
+          plans.length ? chip(plan?.title || t('plan'), !!plan, () => choiceMenu(t('plan'), [[null, t('noPlan')], ...plans.map((p) => [p.id, p.title])], plan?.id ?? null, (planId) => patch({ planId })), icon('plans', 12)) : null,
+          status !== 'ready' && status !== 'idea' ? h('span', { className: 'th-tag' }, t(`st_${status}`)) : null) : null);
+      }
+
+      // ------------------------------------------------------------ 导航和页头
+      function Nav({ state, view, navOpen, go, goSettings }) {
+        const { data } = state;
+        const open = data.tasks.filter(isActive);
+        const byKey = new Map(data.tasks.map((x) => [x.key, x]));
+        const due = [...data.buckets.overdue, ...data.buckets.today].filter((key) => byKey.get(key) && isOpen(byKey.get(key))).length;
+        const item = (id, lead, label, n, red) => h('button', {
+          key: id, type: 'button', className: 'th-item', 'aria-current': view === id ? 'page' : undefined, onClick: () => go(id),
+        }, lead, h('span', null, label), n ? h('span', { className: `n${red ? ' red' : ''}` }, n) : null);
+        const inbox = data.projects.find((p) => p.id === INBOX);
+        return h('nav', { className: `th-nav${navOpen ? ' open' : ''}`, 'aria-label': t('title') },
+          h('div', { className: 'th-nav-title' }, t('title')),
+          inbox ? item(INBOX, icon('inbox'), t('inbox'), open.filter((x) => x.projectId === INBOX).length) : null,
+          item('today', icon('today'), t('today'), due, true),
+          item('upcoming', icon('upcoming'), t('upcoming')),
+          item('all', icon('all'), t('all'), open.length),
+          item('idea', icon('idea'), t('idea'), data.tasks.filter((x) => isOpen(x) && x.status === 'idea').length),
+          item('done', icon('done'), t('done')),
+          item('plans', icon('plans'), t('plans'), data.plans.filter((p) => p.state === 'open').length),
+          h('div', { className: 'th-nav-head' }, h('span', null, t('projects')),
+            h('button', { type: 'button', 'aria-label': t('addProject'), title: t('addProject'), onClick: goSettings }, icon('plus', 14))),
+          data.projects.filter((p) => p.id !== INBOX).map((p) => item(p.id, dot(p.color), p.name, open.filter((x) => x.projectId === p.id).length)),
+          h('div', { className: 'th-nav-foot' },
+            h('button', { type: 'button', className: 'th-item', onClick: goSettings }, icon('gear'), h('span', null, t('settings')))));
+      }
+
+      function FloatBar({ state, ui }) {
+        const menu = useContext(MenuContext);
+        const { toast } = state;
+        if (ui.picking) {
+          const tasks = state.data.tasks.filter((x) => ui.picked.has(x.key));
+          const busy = !!state.pending.batch;
+          const run = async (op) => {
+            const items = tasks.map((x) => ({ ...ref(x), ifUpdated: x.updated }));
+            await store.batch(items, op, new Map(tasks.map((x) => [x.key, x.title])));
+            ui.stopPicking();
+          };
+          const button = (label, lead, onClick) => h('button', { type: 'button', disabled: busy || !tasks.length, onClick }, lead, label);
+          return h('div', { className: 'th-float', role: 'toolbar' },
+            h('span', null, t('selected', { n: tasks.length })),
+            button(t('date'), icon('cal', 14), (e) => menu(e.currentTarget, dateMenu(null, state.data.today, (due) => run({ due })))),
+            button(t('priority'), icon('flag', 14), (e) => menu(e.currentTarget, choiceMenu(t('priority'), PRIORITY_OPTIONS(), undefined, (p) => run({ priority: p || null })))),
+            button(t('status'), null, (e) => menu(e.currentTarget, choiceMenu(t('status'), STATUS_OPTIONS(), undefined, (status) => run({ status })))),
+            button(t('finish'), icon('check', 14), () => run({ done: true })),
+            h('button', { type: 'button', 'aria-label': t('exitMulti'), title: t('exitMulti'), onClick: ui.stopPicking }, icon('close', 14)));
+        }
+        if (!toast) return null;
+        return h('div', { className: `th-float${toast.tone === 'error' ? ' error' : ''}`, role: toast.tone === 'error' ? 'alert' : 'status' },
+          h('span', null, toast.message),
+          toast.action ? h('button', { type: 'button', onClick: toast.action }, toast.actionLabel) : null,
+          toast.tone === 'error' ? h('button', { type: 'button', onClick: store.dismiss }, t('dismiss')) : null);
+      }
+
+      // ------------------------------------------------------------ 主视图
+      function Workspace({ state, root, goSettings }) {
+        const menu = useContext(MenuContext);
+        const { data } = state;
+        const [view, setView] = useState('today');
+        const [modes, setModes] = useState({}); // 清单/看板按视图各记各的
+        const [sel, setSel] = useState(null);
+        const [picking, setPicking] = useState(false);
+        const [picked, setPicked] = useState(new Set());
+        const [navOpen, setNavOpen] = useState(false);
+        const [query, setQuery] = useState('');
+        const [filters, setFilters] = useState({});
+        const [sort, setSort] = useState('due');
+        const [openPlanKey, setPlan] = useState(null);
+        const [preset, setPreset] = useState(null);
+        const quickRef = useRef(null);
+        const searchRef = useRef(null);
+
+        const project = data.projects.find((p) => p.id === view);
+        const known = project || ['today', 'upcoming', 'all', 'idea', 'done', 'plans'].includes(view);
+        useEffect(() => { if (!known) setView('today'); }, [known]);
+        const plan = view === 'plans' && openPlanKey ? data.plans.find((p) => planKey(p) === openPlanKey) : null;
+        const searching = !!query.trim();
+        const canBoard = !searching && (view === 'all' || (project && view !== INBOX) || !!plan);
+        const modeKey = plan ? openPlanKey : view;
+        const mode = modes[modeKey] ?? 'list';
+        const setMode = (next) => setModes((m) => ({ ...m, [modeKey]: next }));
+        const isBoard = canBoard && mode === 'board';
+        const task = sel ? data.tasks.find((x) => x.key === sel) : null;
+
+        const stopPicking = () => { setPicking(false); setPicked(new Set()); };
+        const go = (id) => {
+          setView(id);
+          setSel(null);
+          setPlan(null);
+          setQuery('');
+          setFilters({});
+          setPreset(null);
+          setNavOpen(false);
+          stopPicking();
+        };
+
+        const ui = {
+          sel, picking, picked,
+          showProject: searching || !(project || view === 'all' || view === 'idea'),
+          showPlan: !project && !plan,
+          open: setSel,
+          openPlan: (key) => { setPlan(key); setSel(null); },
+          toggle: (key) => setPicked((s) => {
+            const next = new Set(s);
+            if (!next.delete(key)) next.add(key);
+            return next;
+          }),
+          stopPicking,
+          quickInto: (status) => {
+            setPreset({ status, planId: plan?.id });
+            quickRef.current?.focus();
+          },
+        };
+
         useEffect(() => {
           const onKey = (e) => {
-            if (e.key !== 'Escape') return;
-            e.stopPropagation();
-            onClose();
+            const node = root.current;
+            if (!node || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.target !== document.body && !node.contains(e.target)) return;
+            if (e.key === 'Escape') {
+              if (menu.isOpen) menu.close(true);
+              else if (sel) setSel(null);
+              else if (picking) stopPicking();
+              else if (navOpen) setNavOpen(false);
+              else return;
+              e.preventDefault();
+              return;
+            }
+            if (e.target.closest?.('input,textarea,select,[contenteditable],[role=menu]')) return;
+            if (e.key === 'n' || e.key === 'N') {
+              e.preventDefault();
+              quickRef.current?.focus();
+            } else if (e.key === '/') {
+              e.preventDefault();
+              searchRef.current?.focus();
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              const rows = [...node.querySelectorAll('.th-row,.th-card')];
+              if (!rows.length) return;
+              e.preventDefault();
+              const index = rows.indexOf(document.activeElement?.closest?.('.th-row,.th-card'));
+              const next = rows[Math.max(0, Math.min(rows.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))];
+              next.focus();
+              if (sel) setSel(next.dataset.key);
+            }
           };
           document.addEventListener('keydown', onKey);
           return () => document.removeEventListener('keydown', onKey);
-        }, []);
-        useEffect(() => {
-          const previous = document.activeElement;
-          ref.current?.focus();
-          return () => previous?.focus?.();
-        }, []);
-        const pending = !!state.pending[task.key];
-        const locked = state.stale || pending;
-        const base = { repo: task.repo, number: task.number };
-        const open = task.state === 'open';
-        const writing = state.pending[task.key];
-        const status = writing?.action === 'status' ? writing.status : task.status || 'ready';
-        const due = writing?.action === 'due' ? writing.due : task.due;
-        const toggle = async (item, checked) => {
-          setChecks((current) => ({ ...current, [item.index]: checked }));
-          const ok = await store.run(task.key, { ...base, action: 'check', index: item.index, checked, expect: item.text }, t);
-          if (!ok) setChecks(({ [item.index]: _, ...rest }) => rest);
+        });
+
+        const HEAD = {
+          today: [t('today'), longDate(data.today)], upcoming: [t('upcoming'), t('upcomingSub')], all: [t('all'), t('allSub')],
+          idea: [t('idea'), t('ideaSub')], done: [t('done'), t('doneSub')], plans: [plan ? plan.title : t('plans'), t('plansSub')],
+          [INBOX]: [t('inbox'), t('inboxSub', { repo: project?.repo })],
         };
-        return h('aside', { className: 'tb-drawer', role: 'dialog', 'aria-modal': true, 'aria-label': task.title },
-          h('div', { className: 'tb-drawerhead' },
-            h('span', null, `${task.project} · #${task.number}${task.plan ? ` · ${task.plan.title}` : ''}`),
-            h('span', { className: 'tb-spacer' }),
-            h('button', { type: 'button', ref, className: 'tb-btn icon', 'aria-label': t('close'), onClick: onClose }, icon(ICONS.close))),
-          h('div', { className: 'tb-drawerbody' },
-            h('h2', null, task.title),
-            h('div', { className: 'tb-fields' },
-              open ? h('select', {
-                className: 'tb-input', value: status, disabled: locked, 'aria-label': t('status'),
-                onChange: (e) => store.run(task.key, { ...base, action: 'status', status: e.target.value, ifUpdated: task.updated }, t),
-              }, ['idea', 'ready', 'doing', 'review', 'blocked'].map((s) => h('option', { key: s, value: s }, t(`st_${s}`))))
-                : h('span', { className: 'tb-chip' }, t(`st_${task.status}`)),
-              h('input', {
-                type: 'date', className: 'tb-input', value: due || '', disabled: locked || !open, 'aria-label': t('due'),
-                onChange: (e) => store.run(task.key, { ...base, action: 'due', due: e.target.value || null, ifUpdated: task.updated }, t),
-              }),
-              task.by ? h('span', { className: 'tb-chip' }, t(`by_${task.by}`)) : null),
-            h('div', { className: 'tb-fields' },
-              open ? h('button', { type: 'button', className: 'tb-btn primary', disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task) }, icon(ICONS.spark, 14), t('askAi')) : null,
-              h('button', { type: 'button', className: 'tb-btn', disabled: locked, onClick: () => toggleDone(task) }, t(open ? 'done' : 'reopen')),
-              task.url ? h('a', { className: 'tb-btn', href: task.url, target: '_blank', rel: 'noreferrer' }, icon(ICONS.external, 13), t('openGitea')) : null),
-            error ? h('div', { className: 'tb-banner', role: 'alert' }, h('span', null, error), h('span', { className: 'tb-spacer' }),
-              h('button', { type: 'button', className: 'tb-btn small', onClick: () => setAttempt(attempt + 1) }, t('retry')))
-              : !detail ? h('div', { className: 'tb-skeleton', 'aria-label': t('loading') })
-                : h(React.Fragment, null,
-                  detail.body ? h(Markdown, {
-                    source: detail.body, disabled: locked, checks, onCheck: toggle,
-                  }) : h('p', { className: 'tb-meta' }, t('noBody')),
-                  h('div', { className: 'tb-section' },
-                    h('div', { className: 'tb-sectionhead' }, t('comments')),
-                    detail.comments.map((comment, key) => h('div', { key, className: 'tb-comment' },
-                      h('div', { className: 'tb-meta' }, (comment.created || '').slice(0, 16).replace('T', ' ')),
-                      comment.body)),
-                    h('textarea', {
-                      className: 'tb-input', rows: 3, placeholder: t('addNote'), 'aria-label': t('addNote'),
-                      value: note, disabled: locked, onChange: (e) => setNote(e.target.value),
-                    }),
-                    h('div', { className: 'tb-fields' }, h('button', {
-                      type: 'button', className: 'tb-btn', disabled: locked || !note.trim(),
-                      onClick: async () => {
-                        if (await store.run(task.key, { ...base, action: 'note', text: note }, t)) setNote('');
-                      },
-                    }, t('save')))))));
+        const [title, sub] = HEAD[view] || [project?.name, t('projectSub', { repo: project?.repo, dir: project?.workspace || t('noDir') })];
+
+        const sections = sectionsFor(view, data, { filters, sort, query });
+        const filtered = Object.values(filters).some(Boolean);
+        const setFilter = (name, value) => setFilters((f) => ({ ...f, [name]: value }));
+        const filterMenu = () => {
+          const group = (name, label, options) => ({
+            title: label,
+            items: [['', t('any')], ...options].map(([id, text]) => ({ label: text, checked: (filters[name] || '') === id, onSelect: () => setFilter(name, id) })),
+          });
+          const groups = [];
+          if (!project) groups.push(group('project', t('project'), data.projects.map((p) => [p.id, p.name])));
+          groups.push(group('priority', t('priority'), ['P0', 'P1', 'P2', 'P3'].map((p) => [p, p])));
+          groups.push(group('type', t('type'), ['feature', 'bug', 'task'].map((x) => [x, t(`type_${x}`)])));
+          groups.push(group('by', t('actor'), ['me', 'ai', 'both'].map((x) => [x, t(`by_${x}`)])));
+          return { title: t('filter'), groups };
+        };
+
+        let content;
+        if (searching) {
+          content = sections.length ? h(Sections, { sections, state, ui, limit: 100 }) : h(Empty, { title: t('emptyHere') });
+        } else if (view === 'plans') {
+          const open = data.plans.filter((p) => p.state === 'open');
+          content = plan ? h(PlanDetail, { plan, state, ui: { ...ui, showProject: false }, mode, filters })
+            : open.length ? open.map((p) => h('button', { key: planKey(p), type: 'button', className: 'th-plan', onClick: () => ui.openPlan(planKey(p)) }, h(PlanSummary, { plan: p, state })))
+              : h(Empty, { title: t('emptyPlans'), hint: t('emptyPlansHint') });
+        } else if (isBoard) {
+          const scope = data.tasks.filter((x) => (view === 'all' || x.projectId === view) && matches(x, filters));
+          content = h(Board, { tasks: scope, state, ui: { ...ui, showProject: view === 'all' } });
+        } else {
+          const undated = data.tasks.filter((x) => isActive(x) && !x.due).length;
+          content = h(Fragment, null,
+            sections.length ? h(Sections, { key: view, sections, state, ui, limit: view === 'done' ? 60 : 0 })
+              : view === 'today' && !filtered ? h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') })
+                : h(Empty, { title: t('emptyHere'), hint: project && !filtered ? t('emptyProject') : view === 'idea' ? t('emptyIdea') : null }),
+            view === 'today' && undated ? h('div', { className: 'th-hint' }, icon('cal'), h('span', null, t('undated', { n: undated })), h('span', { className: 'th-spacer' }),
+              h('button', { type: 'button', className: 'th-link', onClick: () => go('all') }, t('arrange'))) : null);
+        }
+
+        const failing = data.projects.filter((p) => p.error);
+        const unready = data.projects.filter((p) => !p.error && !p.ready);
+        const banner = (key, text, label, onClick, error) => h('div', { key, className: `th-banner${error ? ' error' : ''}`, role: 'status' },
+          icon('warn', 14), h('span', null, text), label ? h('button', { type: 'button', className: 'th-btn small', onClick }, label) : null);
+
+        return h(Fragment, null,
+          h(Nav, { state, view, navOpen, go, goSettings }),
+          navOpen ? h('div', { className: 'th-scrim', onClick: () => setNavOpen(false) }) : null,
+          h('div', { className: `th-main${isBoard ? ' wide' : ''}` },
+            h('header', { className: 'th-head' }, h('div', { className: 'th-col' },
+              h('div', { className: 'th-titlerow' },
+                h('button', { type: 'button', className: 'th-ib only-narrow', 'aria-label': t('openNav'), onClick: () => setNavOpen(true) }, icon('menu')),
+                h('div', null, h('h1', null, title), h('div', { className: 'th-sub' }, sub)),
+                h('span', { className: 'th-spacer' }),
+                h('label', { className: 'th-search' }, icon('search', 14),
+                  h('input', {
+                    ref: searchRef, value: query, placeholder: t('search'), 'aria-label': t('search'), onChange: (e) => setQuery(e.target.value),
+                    onKeyDown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); setQuery(''); e.target.blur(); } },
+                  }),
+                  h('span', { className: 'th-kbd', 'aria-hidden': true }, '/')),
+                h('button', { type: 'button', className: `th-ib${filtered ? ' on' : ''}`, title: t('filter'), 'aria-label': t('filter'), onClick: (e) => menu(e.currentTarget, filterMenu()) }, icon('filter')),
+                h('button', {
+                  type: 'button', className: 'th-ib', title: t('sort'), 'aria-label': t('sort'),
+                  onClick: (e) => menu(e.currentTarget, choiceMenu(t('sort'), ['due', 'priority', 'updated'].map((s) => [s, t(`sort_${s}`)]), sort, setSort)),
+                }, icon('sort')),
+                isBoard || (view === 'plans' && !plan) ? null : h('button', {
+                  type: 'button', className: `th-ib${picking ? ' on' : ''}`, title: t('multi'), 'aria-label': t('multi'), 'aria-pressed': picking,
+                  onClick: () => { if (picking) stopPicking(); else { setPicking(true); setSel(null); } },
+                }, icon('multi')),
+                h('button', { type: 'button', className: 'th-ib', title: t('refresh'), 'aria-label': t('refresh'), disabled: state.loading, onClick: () => store.load(true) }, icon('refresh')),
+                canBoard ? h('div', { className: 'th-seg' }, ['list', 'board'].map((m) => h('button', {
+                  key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => { setMode(m); stopPicking(); },
+                }, t(m === 'list' ? 'list' : 'boardView')))) : null),
+              view === 'done' || view === 'plans' ? null : h(QuickAdd, { state, view, preset, inputRef: quickRef }),
+              filtered ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setFilters({}) }, icon('close', 12), t('clearFilters'))) : null)),
+            h('div', { className: 'th-scroll' }, h('div', { className: 'th-col' },
+              state.stale ? banner('stale', t(state.errorKind === 'network' ? 'stale' : 'staleReason', {
+                time: state.fetchedAt ? new Date(state.fetchedAt).toLocaleString() : '', reason: state.error,
+              }), t(state.errorKind === 'network' ? 'retry' : 'openSettings'), state.errorKind === 'network' ? () => store.load(true) : goSettings,
+              state.errorKind === 'auth') : null,
+              failing.map((p) => banner(p.id, t('projectFailed', { name: p.name, reason: p.error }), t('openSettings'), goSettings, p.errorKind === 'auth')),
+              unready.length && !state.stale ? banner('unready', `${unready.map((p) => p.name).join('、')}：${t('readOnly')}`, t('goPrepare'), goSettings) : null,
+              content)),
+            h(FloatBar, { state, ui })),
+          task ? h('div', { className: 'th-scrim', onClick: () => setSel(null) }) : null,
+          task ? h(Detail, { key: task.key, task, state, onClose: () => setSel(null) }) : null);
       }
 
-      function AddForm({ state, projectFilter, onDone }) {
-        const projects = state.data.projects.filter((p) => !p.error);
-        const [title, setTitle] = useState('');
-        const [chosen, setRepo] = useState(projectFilter);
-        // 选中的项目读取失败时退回第一个可用项目，保证看到的和提交的一致。
-        const repo = projects.some((p) => p.repo === chosen) ? chosen : projects[0]?.repo || '';
-        const [due, setDue] = useState('');
-        const busy = !!state.pending.create;
+      // ------------------------------------------------------------ 引导和设置共用
+      /** 表单提交：忙碌状态和错误文字。 */
+      function useTask() {
+        const [busy, setBusy] = useState(false);
+        const [error, setError] = useState(null);
+        const alive = useRef(true);
+        useEffect(() => () => { alive.current = false; }, []);
+        const run = async (work) => {
+          setBusy(true);
+          setError(null);
+          try {
+            await work();
+            return true;
+          } catch (e) {
+            if (alive.current) setError(e.message);
+            return false;
+          } finally {
+            if (alive.current) setBusy(false);
+          }
+        };
+        return { busy, error, run, setError };
+      }
+
+      const ErrorText = ({ text }) => (text ? h('p', { className: 'th-error', role: 'alert' }, text) : null);
+      const Field = ({ label, help, children }) => h('label', { className: 'th-field' }, h('span', null, label), children, help);
+
+      function ServerForm({ server, onSaved, onCancel, submitLabel }) {
+        const [name, setName] = useState(server?.name ?? t('defaultServerName'));
+        const [url, setUrl] = useState(server?.url ?? '');
+        const [token, setToken] = useState('');
+        const [tested, setTested] = useState(null);
+        const task = useTask();
+        const body = { id: server?.id, url, token };
+        const ready = name.trim() && url.trim() && (token.trim() || server);
+        const input = (value, set, extra) => h('input', {
+          className: 'th-input', value, ...extra, onChange: (e) => { set(e.target.value); setTested(null); task.setError(null); },
+        });
+        const tokenPage = /^https?:\/\/[^/\s]+/.test(url) ? `${url.replace(/\/+$/, '')}/user/settings/applications` : null;
         return h('form', {
-          className: 'tb-add',
-          onKeyDown: (e) => { if (e.key === 'Escape') onDone(); },
-          onSubmit: async (e) => {
+          onSubmit: (e) => {
             e.preventDefault();
-            if (!title.trim() || !repo) return;
-            const body = { action: 'create', repo, title };
-            if (due) body.due = due;
-            if (await store.run('create', body, t, t('created'))) onDone();
+            if (ready) void task.run(async () => onSaved(await store.save('/servers/save', { ...body, name })));
           },
         },
-          h('input', { className: 'tb-input grow', autoFocus: true, maxLength: 200, placeholder: t('newTitle'), 'aria-label': t('newTitle'), value: title, onChange: (e) => setTitle(e.target.value) }),
-          h('select', { className: 'tb-input', 'aria-label': t('project'), value: repo, onChange: (e) => setRepo(e.target.value) },
-            projects.map((p) => h('option', { key: p.repo, value: p.repo }, p.name))),
-          h('input', { type: 'date', className: 'tb-input', 'aria-label': t('due'), value: due, onChange: (e) => setDue(e.target.value) }),
-          h('button', { type: 'submit', className: 'tb-btn primary', disabled: busy || state.stale || !title.trim() || !repo, title: repo ? undefined : t('noProject') }, t('save')),
-          h('button', { type: 'button', className: 'tb-btn', onClick: onDone }, t('cancel')));
+        h(Field, { label: t('serverName') }, input(name, setName, { maxLength: 60 })),
+        h(Field, { label: t('serverUrl') }, input(url, setUrl, { placeholder: 'https://git.example.com', autoFocus: !server, spellCheck: false })),
+        h(Field, { label: t('token') }, input(token, setToken, { type: 'password', autoComplete: 'off', placeholder: server ? t('tokenKeep') : '' })),
+        h('p', { className: 'th-help' }, t('tokenHelp'), ' ', tokenPage ? h('a', { href: tokenPage, target: '_blank', rel: 'noreferrer' }, t('openTokenPage')) : null),
+        h('p', { className: 'th-help' }, t('tokenStore')),
+        url.trim().startsWith('http:') ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('insecure'))) : null,
+        h('div', { className: 'th-actions' },
+          h('button', {
+            type: 'button', className: 'th-btn', disabled: task.busy || !url.trim() || (!token.trim() && !server),
+            onClick: () => task.run(async () => setTested(await api('/servers/test', body))),
+          }, t('testConn')),
+          task.busy ? h('span', { className: 'th-meta' }, t('testing')) : null,
+          tested ? h('span', { className: 'th-ok' }, icon('done'), t('connected', { user: tested.login })) : null,
+          h('span', { className: 'th-spacer' }),
+          onCancel ? h('button', { type: 'button', className: 'th-btn', onClick: onCancel }, t('cancel')) : null,
+          h('button', { type: 'submit', className: 'th-btn primary', disabled: task.busy || !ready }, submitLabel)),
+        h(ErrorText, { text: task.error }));
       }
 
-      function Page() {
+      /** 仓库列表。picked 是已选仓库名的集合；taken 里的不显示。 */
+      function RepoPicker({ serverId, server, picked, onToggle, multi, taken }) {
+        const [query, setQuery] = useState('');
+        const [repos, setRepos] = useState(null);
+        const [attempt, setAttempt] = useState(0);
+        const task = useTask();
+        useEffect(() => {
+          let live = true;
+          const timer = setTimeout(() => {
+            void task.run(async () => {
+              const result = await api(`/repos?serverId=${encodeURIComponent(serverId)}&q=${encodeURIComponent(query)}`);
+              if (live) setRepos(result.repos);
+            });
+          }, query ? 300 : 0);
+          return () => { live = false; clearTimeout(timer); };
+        }, [serverId, query, attempt]);
+        const shown = (repos || []).filter((r) => !taken?.has(r.repo.toLowerCase()) && !r.archived);
+        return h('div', null,
+          h('input', { className: 'th-input', value: query, placeholder: t('searchRepo'), 'aria-label': t('searchRepo'), onChange: (e) => setQuery(e.target.value) }),
+          !repos && !task.error ? h('div', { className: 'th-skel' }) : h('div', { className: 'th-table th-repos' },
+            shown.map((r) => {
+              const on = picked.has(r.repo);
+              return h('button', {
+                key: r.repo, type: 'button', className: 'th-tr th-pick', role: multi ? 'checkbox' : 'radio', 'aria-checked': on, onClick: () => onToggle(r),
+              }, multi ? h('span', { className: `th-box${on ? ' on' : ''}` }, icon('check', 11)) : h('span', { className: `th-radio${on ? ' on' : ''}` }),
+              h('span', { className: 'th-body' }, r.repo),
+              h('span', { className: `th-tag${r.private ? '' : ' orange'}` }, t(r.private ? 'private' : 'public')));
+            }),
+            shown.length ? null : h('div', { className: 'th-tr th-meta' }, t('noRepo'))),
+          h('p', { className: 'th-help' },
+            server ? h('a', { href: `${server.url}/repo/create`, target: '_blank', rel: 'noreferrer' }, t('newRepo')) : null, '　',
+            h('button', { type: 'button', className: 'th-link', onClick: () => setAttempt((n) => n + 1) }, t('reload'))),
+          h(ErrorText, { text: task.error }));
+      }
+
+      function WorkspaceSelect({ value, workspaces, onChange, label }) {
+        const options = workspaces.some((w) => w.path === value) || !value ? workspaces : [{ path: value, title: value }, ...workspaces];
+        return h('select', { className: 'th-input', value, 'aria-label': label, onChange: (e) => onChange(e.target.value) },
+          h('option', { value: '' }, t('noLocalDir')),
+          options.map((w) => h('option', { key: w.path, value: w.path }, w.title === w.path ? w.path : `${w.title} — ${w.path}`)));
+      }
+
+      function useWorkspaces() {
+        const [list, setList] = useState([]);
+        useEffect(() => {
+          let live = true;
+          api('/workspaces').then((r) => live && setList(r.workspaces)).catch(() => {});
+          return () => { live = false; };
+        }, []);
+        return list;
+      }
+
+      /** 准备仓库的预览行；ready 回传是否需要改。 */
+      function PrepareRow({ project, onState }) {
+        const [changes, setChanges] = useState(null);
+        const [open, setOpen] = useState(false);
+        const task = useTask();
+        useEffect(() => {
+          void task.run(async () => {
+            const result = await api('/projects/prepare', { projectId: project.id, apply: false });
+            setChanges(result.changes);
+            onState(project.id, result.changes.length);
+          });
+        }, []);
+        return h('div', { className: 'th-tr' },
+          h('div', { className: 'th-body' }, project.repo,
+            h('small', null, task.error ? task.error : !changes ? t('checking') : changes.length ? t('willCreate', { n: changes.length }) : t('isReady')),
+            open && changes ? h('small', null, changes.map((c) => c.name).join('、')) : null),
+          changes?.length ? h('button', { type: 'button', className: 'th-link', 'aria-expanded': open, onClick: () => setOpen(!open) }, t(open ? 'hideDetail' : 'showDetail'))
+            : changes ? h('span', { className: 'th-ok' }, icon('done')) : null);
+      }
+
+      // ------------------------------------------------------------ 首次引导
+      function Onboarding({ state, onDone }) {
+        const { settings } = state;
+        const saved = state.onboarding || {};
+        const step = saved.step ?? (settings.servers.length ? 2 : 1);
+        const serverId = saved.serverId ?? settings.servers[0]?.id;
+        const server = settings.servers.find((s) => s.id === serverId);
+        const go = (next, extra) => store.set({ onboarding: { ...saved, step: next, serverId, ...extra } });
+        const workspaces = useWorkspaces();
+        const inbox = settings.projects.find((p) => p.id === INBOX);
+        const [inboxRepo, setInbox] = useState(inbox ? { repo: inbox.repo, private: true } : null);
+        const [picked, setPicked] = useState(new Map());
+        const [needs, setNeeds] = useState({});
+        const task = useTask();
+        const names = [t('step1'), t('step2'), t('step3'), t('step4')];
+        const actions = (...children) => h('div', { className: 'th-actions' }, children);
+        const back = (to) => h('button', { key: 'back', type: 'button', className: 'th-btn', onClick: () => go(to) }, t('prevStep'));
+        const spacer = () => h('span', { key: 'spacer', className: 'th-spacer' });
+        const primary = (label, onClick, disabled) => h('button', { key: 'primary', type: 'button', className: 'th-btn primary', disabled: disabled || task.busy, onClick }, label);
+
+        const saveInbox = () => task.run(async () => {
+          await store.save('/projects/save', { inbox: true, serverId, repo: inboxRepo.repo, name: t('inbox') });
+          go(3);
+        });
+        const saveProjects = () => task.run(async () => {
+          for (const [repo, value] of picked) {
+            await store.save('/projects/save', { serverId, repo, name: value.name, workspace: value.workspace });
+            setPicked((map) => { const next = new Map(map); next.delete(repo); return next; });
+          }
+          go(4);
+        });
+        const toggleRepo = (r) => setPicked((map) => {
+          const next = new Map(map);
+          if (!next.delete(r.repo)) {
+            const name = r.repo.split('/')[1];
+            const match = workspaces.find((w) => w.path.split('/').pop().toLowerCase() === name.toLowerCase());
+            next.set(r.repo, { name, workspace: match?.path ?? '' });
+          }
+          return next;
+        });
+        const edit = (repo, patch) => setPicked((map) => new Map(map).set(repo, { ...map.get(repo), ...patch }));
+        const finish = () => task.run(async () => {
+          for (const project of state.settings.projects) {
+            if (needs[project.id]) await api('/projects/prepare', { projectId: project.id, apply: true });
+          }
+          onDone();
+        });
+
+        let body;
+        if (step === 1) {
+          body = h(ServerForm, { server, submitLabel: t('nextStep'), onSaved: (result) => store.set({ onboarding: { step: 2, serverId: result.savedId } }) });
+        } else if (step === 2) {
+          body = h(Fragment, null,
+            h('p', { style: { marginBottom: 12 } }, t('inboxHelp')),
+            h(RepoPicker, {
+              serverId, server, multi: false, picked: new Set(inboxRepo ? [inboxRepo.repo] : []), onToggle: setInbox,
+              taken: new Set(settings.projects.filter((p) => p.id !== INBOX && p.serverId === serverId).map((p) => p.repo.toLowerCase())),
+            }),
+            inboxRepo && !inboxRepo.private ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('publicWarn'))) : null,
+            actions(back(1), spacer(), h('button', { key: 'skip', type: 'button', className: 'th-btn', onClick: () => go(3) }, t('skip')), primary(t('nextStep'), saveInbox, !inboxRepo)),
+            h(ErrorText, { text: task.error }));
+        } else if (step === 3) {
+          const taken = new Set(settings.projects.filter((p) => p.serverId === serverId).map((p) => p.repo.toLowerCase()));
+          const added = settings.projects.filter((p) => p.id !== INBOX).length;
+          body = h(Fragment, null,
+            h(RepoPicker, { serverId, server, multi: true, picked: new Set(picked.keys()), onToggle: toggleRepo, taken }),
+            picked.size ? h('div', { className: 'th-table', style: { marginTop: 10 } }, [...picked].map(([repo, value]) => h('div', { key: repo, className: 'th-tr' },
+              h('div', { className: 'th-body' }, h('small', null, repo),
+                h('input', { className: 'th-input', value: value.name, maxLength: 60, 'aria-label': `${t('displayName')}：${repo}`, onChange: (e) => edit(repo, { name: e.target.value }) })),
+              h(WorkspaceSelect, { value: value.workspace, workspaces, label: `${t('localDir')}：${repo}`, onChange: (workspace) => edit(repo, { workspace }) })))) : null,
+            h('p', { className: 'th-help' }, t('dirHelp')),
+            actions(back(2), spacer(), h('span', { key: 'count', className: 'th-meta' }, t('pickedCount', { n: picked.size + added })),
+              primary(t('nextStep'), saveProjects, !(picked.size + added + (inbox ? 1 : 0)))),
+            h(ErrorText, { text: task.error }));
+        } else {
+          const projects = settings.projects;
+          const checked = projects.every((p) => needs[p.id] !== undefined);
+          const work = projects.some((p) => needs[p.id]);
+          body = h(Fragment, null,
+            h('p', { style: { marginBottom: 12 } }, t('prepareHelp')),
+            h('div', { className: 'th-table' }, projects.map((p) => h(PrepareRow, { key: p.id, project: p, onState: (id, n) => setNeeds((x) => ({ ...x, [id]: n })) }))),
+            actions(back(3), spacer(),
+              work || !checked ? h('button', { key: 'later', type: 'button', className: 'th-btn', onClick: onDone }, t('later')) : null,
+              primary(t(work ? 'start' : 'finishNow'), finish, !checked && !work)),
+            h(ErrorText, { text: task.error }));
+        }
+
+        return h('div', { className: 'th-page' }, h('div', { className: 'th-sheet' },
+          h('h1', null, t('welcome')), h('p', { className: 'th-lead' }, t('welcomeLead')),
+          h('div', { className: 'th-steps' }, names.map((n, i) => h('div', {
+            key: n, className: i + 1 < step ? 'past' : undefined, 'aria-current': i + 1 === step ? 'step' : undefined,
+          }, `${i + 1}　${n}`))),
+          h('div', { className: 'th-panel' }, body)));
+      }
+
+      // ------------------------------------------------------------ 设置
+      function ConfirmButton({ label, onConfirm, disabled }) {
+        const [armed, setArmed] = useState(false);
+        useEffect(() => {
+          if (!armed) return undefined;
+          const timer = setTimeout(() => setArmed(false), 4000);
+          return () => clearTimeout(timer);
+        }, [armed]);
+        return h('button', {
+          type: 'button', className: 'th-btn small danger', disabled,
+          onClick: () => { if (armed) onConfirm(); setArmed(!armed); },
+        }, armed ? t('confirmRemove') : label);
+      }
+
+      function ServerRow({ server, state }) {
+        const [editing, setEditing] = useState(false);
+        const [tested, setTested] = useState(null);
+        const task = useTask();
+        const projects = (state.data?.projects || []).filter((p) => p.serverId === server.id);
+        const authFailed = projects.some((p) => p.errorKind === 'auth');
+        const offline = !authFailed && projects.some((p) => p.errorKind === 'network');
+        return h(Fragment, null,
+          h('div', { className: 'th-tr' },
+            h('div', { className: 'th-body' }, server.name,
+              h('small', null, [server.url, server.user && t('account', { user: server.user }), t(server.tokenSet ? 'tokenSet' : 'tokenMissing')].filter(Boolean).join(' · '))),
+            authFailed ? h('span', { className: 'th-tag red' }, t('tokenBad')) : offline ? h('span', { className: 'th-tag orange' }, t('unreachable'))
+              : tested ? h('span', { className: 'th-ok' }, icon('done', 14), t('ok')) : null,
+            h('button', { type: 'button', className: 'th-btn small', disabled: task.busy, onClick: () => task.run(async () => { setTested(null); setTested(await api('/servers/test', { id: server.id })); }) }, t('test')),
+            h('button', { type: 'button', className: 'th-btn small', 'aria-expanded': editing, onClick: () => setEditing(!editing) }, t('editServer')),
+            h(ConfirmButton, { label: t('remove'), disabled: task.busy, onConfirm: () => task.run(() => store.save('/servers/remove', { id: server.id })) }),
+            task.error ? h('div', { style: { width: '100%' } }, h(ErrorText, { text: task.error })) : null),
+          editing ? h('div', { className: 'th-form' }, h(ServerForm, { server, submitLabel: t('save'), onSaved: () => { setEditing(false); setTested(null); }, onCancel: () => setEditing(false) })) : null);
+      }
+
+      function ProjectForm({ project, settings, workspaces, onClose, inbox }) {
+        const [serverId, setServer] = useState(project?.serverId ?? settings.servers[0]?.id);
+        const [repo, setRepo] = useState(project ? { repo: project.repo, private: true } : null);
+        const [name, setName] = useState(project?.name ?? (inbox ? t('inbox') : ''));
+        const [color, setColor] = useState(project?.color);
+        const [workspace, setWorkspace] = useState(project?.workspace ?? '');
+        const [changing, setChanging] = useState(!project);
+        const task = useTask();
+        const server = settings.servers.find((s) => s.id === serverId);
+        const taken = new Set(settings.projects.filter((p) => p.id !== project?.id && p.serverId === serverId).map((p) => p.repo.toLowerCase()));
+        const submit = () => task.run(async () => {
+          await store.save('/projects/save', {
+            id: project?.id, inbox, serverId, repo: repo.repo, name: name.trim() || repo.repo.split('/')[1], color, workspace,
+          });
+          onClose();
+        });
+        return h('div', { className: 'th-form' },
+          settings.servers.length > 1 ? h(Field, { label: t('chooseServer') }, h('select', {
+            className: 'th-input', value: serverId, onChange: (e) => { setServer(e.target.value); setRepo(null); setChanging(true); },
+          }, settings.servers.map((s) => h('option', { key: s.id, value: s.id }, s.name)))) : null,
+          h('div', { className: 'th-field' }, h('span', null, t('repoLabel')),
+            changing ? h(RepoPicker, {
+              serverId, server, multi: false, picked: new Set(repo ? [repo.repo] : []), taken,
+              onToggle: (r) => { setRepo(r); if (!project && !inbox) setName(r.repo.split('/')[1]); },
+            }) : h('div', { className: 'th-actions', style: { marginTop: 0 } }, h('span', null, repo.repo),
+              h('button', { type: 'button', className: 'th-btn small', onClick: () => setChanging(true) }, t('change')))),
+          inbox && repo && !repo.private ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('publicWarn'))) : null,
+          h(Fragment, null,
+            inbox ? null : h(Field, { label: t('displayName') }, h('input', { className: 'th-input', value: name, maxLength: 60, onChange: (e) => setName(e.target.value) })),
+            h('div', { className: 'th-field' }, h('span', null, t('localDir')), h(WorkspaceSelect, { value: workspace, workspaces, onChange: setWorkspace, label: t('localDir') }),
+              h('small', null, t('dirHelp'))),
+            project && !inbox ? h('div', { className: 'th-field' }, h('span', null, t('color')), h('div', { className: 'th-swatches' }, settings.colors.map((c) => h('button', {
+              key: c, type: 'button', className: 'th-swatch', style: { background: c }, 'aria-label': c, 'aria-pressed': color === c, onClick: () => setColor(c),
+            })))) : null),
+          h('div', { className: 'th-actions' },
+            project ? h(ConfirmButton, { label: t('remove'), disabled: task.busy, onConfirm: () => task.run(async () => { await store.save('/projects/remove', { id: project.id }); onClose(); }) }) : null,
+            h('span', { className: 'th-spacer' }),
+            h('button', { type: 'button', className: 'th-btn', onClick: onClose }, t('cancel')),
+            h('button', { type: 'button', className: 'th-btn primary', disabled: task.busy || !repo, onClick: submit }, t(project ? 'save' : 'add'))),
+          h(ErrorText, { text: task.error }));
+      }
+
+      /** 仓库缺标签时，在项目下面给预览和确认。 */
+      function PreparePanel({ project }) {
+        const [needs, setNeeds] = useState(null);
+        const task = useTask();
+        return h('div', { className: 'th-form' },
+          h('p', { className: 'th-help' }, t('prepareHelp')),
+          h('div', { className: 'th-table', style: { marginTop: 8 } }, h(PrepareRow, { project, onState: (_, n) => setNeeds(n) })),
+          needs ? h('div', { className: 'th-actions' }, h('button', {
+            type: 'button', className: 'th-btn primary small', disabled: task.busy,
+            onClick: () => task.run(async () => {
+              await api('/projects/prepare', { projectId: project.id, apply: true });
+              await store.load(true);
+              store.toast(t('prepared'));
+            }),
+          }, t('prepare'))) : null,
+          h(ErrorText, { text: task.error }));
+      }
+
+      function Settings({ state, onBack }) {
+        const { settings } = state;
+        const [adding, setAdding] = useState(null); // 'server' | 'project' | 'inbox'
+        const [editing, setEditing] = useState(null);
+        const [drag, setDrag] = useState(null);
+        const workspaces = useWorkspaces();
+        const task = useTask();
+        const zones = useRef(typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []);
+        if (!settings) return null;
+        const projects = settings.projects.filter((p) => p.id !== INBOX);
+        const inbox = settings.projects.find((p) => p.id === INBOX);
+        const live = (id) => state.data?.projects.find((p) => p.id === id);
+        const serverName = (id) => settings.servers.find((s) => s.id === id)?.name;
+        const move = (id, to) => {
+          const ids = projects.map((p) => p.id).filter((x) => x !== id);
+          ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
+          void task.run(() => store.save('/projects/order', { ids: inbox ? [INBOX, ...ids] : ids }));
+        };
+        const heading = (label, target) => h('div', { className: 'th-set-h' }, h('span', null, label),
+          target ? h('button', { type: 'button', className: 'th-btn small', disabled: !settings.servers.length, onClick: () => setAdding(adding === target ? null : target) }, icon('plus', 14), t('add')) : null);
+        const needsPrepare = (p) => live(p.id) && !live(p.id).error && !live(p.id).ready;
+
+        return h('div', { className: 'th-page' }, h('div', { className: 'th-sheet' },
+          onBack ? h('button', { type: 'button', className: 'th-btn small', style: { marginBottom: 16 }, onClick: onBack }, icon('left', 13), t('backToTodo')) : null,
+          h('h1', null, t('settings')), h('p', { className: 'th-lead' }, t('settingsLead')),
+          h(ErrorText, { text: task.error }),
+
+          h('div', { className: 'th-set-h' }, h('span', null, t('servers')),
+            h('button', { type: 'button', className: 'th-btn small', onClick: () => setAdding(adding === 'server' ? null : 'server') }, icon('plus', 14), t('add'))),
+          settings.servers.length || adding === 'server' ? h('div', { className: 'th-table' },
+            settings.servers.map((s) => h(ServerRow, { key: s.id, server: s, state })),
+            adding === 'server' ? h('div', { className: 'th-form' }, h(ServerForm, { submitLabel: t('add'), onSaved: () => setAdding(null), onCancel: () => setAdding(null) })) : null)
+            : h('p', { className: 'th-help' }, t('addServerFirst')),
+
+          heading(t('projects'), 'project'),
+          projects.length || adding === 'project' ? h('div', { className: 'th-table' },
+            projects.map((p, index) => h(Fragment, { key: p.id },
+              h('div', {
+                className: 'th-tr',
+                onDragOver: (e) => { if (drag) e.preventDefault(); },
+                onDrop: (e) => { e.preventDefault(); if (drag && drag !== p.id) move(drag, index); setDrag(null); },
+              },
+              h('button', {
+                type: 'button', className: 'th-grip', draggable: true, 'aria-label': t('reorder', { name: p.name }), title: t('reorder', { name: p.name }),
+                onDragStart: (e) => { e.dataTransfer.setData('text/plain', p.id); setDrag(p.id); }, onDragEnd: () => setDrag(null),
+                onKeyDown: (e) => {
+                  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                  e.preventDefault();
+                  move(p.id, index + (e.key === 'ArrowUp' ? -1 : 1));
+                },
+              }, icon('grip')),
+              dot(p.color),
+              h('div', { className: 'th-body' }, p.name, h('small', null,
+                [p.repo, settings.servers.length > 1 && serverName(p.serverId), p.workspace || t('noDir')].filter(Boolean).join(' · '))),
+              live(p.id)?.error ? h('span', { className: 'th-tag red' }, live(p.id).error) : null,
+              h('button', {
+                type: 'button', className: 'th-switch', role: 'switch', 'aria-checked': p.enabled !== false, 'aria-label': t('enabled', { name: p.name }),
+                disabled: task.busy, onClick: () => task.run(() => store.save('/projects/save', { id: p.id, enabled: p.enabled === false })),
+              }),
+              h('button', { type: 'button', className: 'th-btn small', 'aria-expanded': editing === p.id, onClick: () => setEditing(editing === p.id ? null : p.id) }, t('edit'))),
+              editing === p.id ? h(ProjectForm, { project: p, settings, workspaces, onClose: () => setEditing(null) }) : null,
+              needsPrepare(p) ? h(PreparePanel, { project: p }) : null)),
+            adding === 'project' ? h(ProjectForm, { settings, workspaces, onClose: () => setAdding(null) }) : null) : null,
+          h('p', { className: 'th-help' }, t('removeNote')),
+
+          heading(t('inbox')),
+          h('div', { className: 'th-table' },
+            h('div', { className: 'th-tr' }, icon('inbox'),
+              h('div', { className: 'th-body' }, inbox ? inbox.repo : t('noInbox'), inbox ? h('small', null, serverName(inbox.serverId)) : null),
+              h('button', { type: 'button', className: 'th-btn small', disabled: !settings.servers.length, onClick: () => setEditing(editing === INBOX ? null : INBOX) }, t(inbox ? 'change' : 'choose'))),
+            editing === INBOX ? h(ProjectForm, { inbox: true, project: inbox, settings, workspaces, onClose: () => setEditing(null) }) : null,
+            inbox && needsPrepare(inbox) ? h(PreparePanel, { project: inbox }) : null),
+
+          heading(t('preferences')),
+          h(Field, { label: t('timeZone'), help: h('small', null, t('zoneHelp')) }, h('select', {
+            className: 'th-input', value: settings.preferences.timeZone ?? '', disabled: task.busy,
+            onChange: (e) => task.run(() => store.save('/preferences', { timeZone: e.target.value || null })),
+          }, h('option', { value: '' }, t('followSystem', { zone: settings.systemTimeZone })),
+          zones.current.map((z) => h('option', { key: z, value: z }, z))))));
+      }
+
+      // ------------------------------------------------------------ 根
+      function Root({ embedded }) {
         const state = useStore();
+        const [screen, setScreen] = useState('main');
         const [, setLocaleTick] = useState(0);
-        const [tab, setTab] = useState('today');
-        const [project, setProject] = useState('');
-        const [openKey, setOpenKey] = useState(null);
-        const [planKey, setPlanKey] = useState(null);
-        const [adding, setAdding] = useState(false);
-        const background = useRef(null);
+        const root = useRef(null);
+        const menu = useMenu(root);
         useEffect(() => store.poll(PAGE_POLL), []);
         useEffect(() => ctx.locale.subscribe(() => setLocaleTick((n) => n + 1)), []);
-        const { data } = state;
-        const filter = (task) => !!task && (!project || task.repo === project);
-        const task = openKey && data ? data.tasks.find((x) => x.key === openKey) : null;
-        const plan = planKey && data ? data.plans.find((p) => `${p.repo}/${p.id}` === planKey) : null;
+        useEffect(() => { void store.loadSettings(); }, []);
+        const { data, settings, onboarding } = state;
+        // 进了引导就走完（或主动结束），中途保存第一个项目不能把页面切走。
+        const needsSetup = !embedded && data && !data.configured && settings;
+        useEffect(() => { if (needsSetup && !onboarding) store.set({ onboarding: {} }); }, [needsSetup, onboarding]);
+        const goSettings = () => { void store.loadSettings(); setScreen('settings'); };
 
-        let subtitle = t('loading');
-        if (data) {
-          const byKey = new Map(data.tasks.map((x) => [x.key, x]));
-          const count = (name) => data.buckets[name].filter((key) => filter(byKey.get(key))).length;
-          const overdue = count('overdue');
-          const today = count('today');
-          const date = t('dateLong', {
-            m: Number(data.today.slice(5, 7)), d: Number(data.today.slice(8, 10)), w: weekdayName(data.today),
-          });
-          subtitle = `${date} · ${overdue + today ? t('summary', { overdue, today }) : t('allClear')}`;
+        let body;
+        if (embedded || screen === 'settings') {
+          body = settings ? h(Settings, { state, onBack: embedded ? null : () => setScreen('main') })
+            : state.settingsError ? h('div', { className: 'th-page' }, h('div', { className: 'th-banner error' }, h('span', null, state.settingsError),
+              h('button', { type: 'button', className: 'th-btn small', onClick: () => store.loadSettings() }, t('retry'))),
+              embedded ? null : h('button', { type: 'button', className: 'th-btn small', onClick: () => setScreen('main') }, t('back')))
+              : h('div', { className: 'th-page' }, h('div', { className: 'th-skel' }));
+        } else if (onboarding && settings) {
+          // 先读到最新数据再离开引导，否则旧数据会让页面又回到引导。
+          body = h(Onboarding, { state, onDone: async () => { await store.load(true); store.set({ onboarding: null }); } });
+        } else if (data?.configured) {
+          body = h(Workspace, { state, root, goSettings });
+        } else {
+          body = h('div', { className: 'th-page' }, h('div', { className: 'th-sheet' },
+            state.stale ? h('div', { className: 'th-banner error', role: 'alert' }, icon('warn', 14), h('span', null, t('staleEmpty', { reason: state.error })),
+              h('button', { type: 'button', className: 'th-btn small', onClick: () => store.load(true) }, t('retry')),
+              h('button', { type: 'button', className: 'th-btn small', onClick: goSettings }, t('openSettings')))
+              : [0, 1, 2].map((i) => h('div', { key: i, className: 'th-skel' }))));
         }
-        const time = state.fetchedAt ? new Date(state.fetchedAt).toLocaleString() : '';
-        useEffect(() => {
-          if (background.current) background.current.inert = !!task;
-        }, [!!task]);
-        const tabs = ['today', 'plans', 'board'];
-        const selectTab = (id) => { setTab(id); setPlanKey(null); };
-        const onTabKey = (e) => {
-          const index = tabs.indexOf(tab);
-          const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[e.key];
-          if (next === undefined) return;
-          e.preventDefault();
-          const id = tabs[(next + tabs.length) % tabs.length];
-          selectTab(id);
-          e.currentTarget.querySelector(`#tb-tab-${id}`)?.focus();
-        };
 
-        return h('div', { className: `tb${tab === 'board' ? ' tb-wide' : ''}` },
-          h('style', null, css),
-          h('div', { className: 'tb-bg', ref: background },
-          h('header', { className: 'tb-head' }, h('div', { className: 'tb-wrap' },
-            h('div', { className: 'tb-titlerow' },
-              h('div', null, h('h1', { className: 'tb-title' }, t('title')), h('div', { className: 'tb-sub' }, subtitle)),
-              h('span', { className: 'tb-spacer' }),
-              h('div', { className: 'tb-tools' },
-                h('select', { className: 'tb-input', 'aria-label': t('project'), value: project, onChange: (e) => { setProject(e.target.value); setPlanKey(null); } },
-                  h('option', { value: '' }, t('allProjects')),
-                  (data?.projects || []).map((p) => h('option', { key: p.repo, value: p.repo }, p.name))),
-                h('button', { type: 'button', className: `tb-btn icon${state.loading ? ' tb-spin' : ''}`, 'aria-label': t('refresh'), title: t('refresh'), disabled: state.loading, onClick: () => store.load(true) }, icon(ICONS.refresh)),
-                h('button', { type: 'button', className: 'tb-btn primary', disabled: !data || state.stale, onClick: () => setAdding(!adding) }, icon(ICONS.plus, 14), t('add')))),
-            h('div', { className: 'tb-tabs', role: 'tablist', onKeyDown: onTabKey }, tabs.map((id) => h('button', {
-              key: id, id: `tb-tab-${id}`, type: 'button', role: 'tab', className: 'tb-tab', 'aria-selected': tab === id,
-              'aria-controls': 'tb-panel', tabIndex: tab === id ? 0 : -1, onClick: () => selectTab(id),
-            }, t(id)))))),
-          h('div', { className: 'tb-scroll', id: 'tb-panel', role: 'tabpanel', 'aria-labelledby': `tb-tab-${tab}` }, h('div', { className: 'tb-wrap' },
-            state.stale ? h('div', { className: 'tb-banner', role: 'status' },
-              h('span', null, data ? t('stale', { time }) : t('staleEmpty', { reason: state.error })),
-              h('span', { className: 'tb-spacer' }),
-              h('button', { type: 'button', className: 'tb-btn small', onClick: () => store.load(true) }, t('retry'))) : null,
-            (data?.projects || []).filter((p) => p.error).map((p) => h('div', { key: p.repo, className: 'tb-banner', role: 'status' },
-              t('projectFailed', { name: p.name, reason: p.error }))),
-            adding && data ? h(AddForm, { state, projectFilter: project, onDone: () => setAdding(false) }) : null,
-            !data ? (state.stale ? null : [0, 1, 2].map((i) => h('div', { key: i, className: 'tb-skeleton' })))
-              : tab === 'today' ? h(TodayView, { state, filter, onOpen: setOpenKey })
-                : tab === 'board' ? h(BoardView, { state, filter, onOpen: setOpenKey })
-                  : plan ? h(PlanDetail, { state, plan, onOpen: setOpenKey, onBack: () => setPlanKey(null) })
-                    : h(PlansView, { state, filter, projectFilter: project, onOpen: setOpenKey, onPlan: setPlanKey })))),
-          task ? h('div', { className: 'tb-scrim', onClick: () => setOpenKey(null) }) : null,
-          task ? h(Drawer, { key: task.key, task, state, onClose: () => setOpenKey(null) }) : null,
-          state.toast ? h('div', { className: `tb-toast ${state.toast.tone}`, role: state.toast.tone === 'error' ? 'alert' : 'status' },
-            h('span', null, state.toast.message),
-            state.toast.tone === 'error' ? h('button', { type: 'button', className: 'tb-btn small', onClick: () => store.dismiss() }, t('dismiss')) : null) : null);
+        const floating = embedded || screen !== 'main' || onboarding ? state.toast : null;
+        return h(MenuContext.Provider, { value: Object.assign(menu.open.bind(null), { isOpen: menu.isOpen, close: menu.close }) },
+          h('div', { className: `th${embedded ? ' embedded' : ''}`, ref: root }, h('style', null, css), body,
+            floating ? h('div', { className: `th-float${floating.tone === 'error' ? ' error' : ''}`, role: 'status' }, h('span', null, floating.message)) : null,
+            menu.element));
       }
 
-      function PanelIcon({ size }) {
-        return icon(ICONS.board, size);
-      }
-
+      const Page = () => h(Root);
+      const ConfigView = ({ view }) => (view === 'summary' ? t('configSummary') : h(Root, { embedded: true }));
+      const PanelIcon = ({ size }) => icon('board', size);
       function Badge() {
         const state = useStore();
         useEffect(() => store.poll(BADGE_POLL), []);
@@ -975,20 +2059,20 @@ textarea.tb-input{height:auto;padding:8px;resize:vertical;width:100%}
         }, count);
       }
 
-      return { Page, PanelIcon, Badge };
+      return { Page, ConfigView, PanelIcon, Badge };
     }
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace'],
-      _test: { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format },
+      _test: { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));
         const translate = ctx.locale.bind(NS);
         const t = (key, params) => format(translate(key), params);
-        const store = createStore();
+        const store = createStore(t);
         ctx.effect(() => () => store.dispose());
-        const { Page, PanelIcon, Badge } = makeViews(store, ctx, t);
+        const { Page, ConfigView, PanelIcon, Badge } = makeViews(store, ctx, t);
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, Page));
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL, order: 5, label: () => t('title'),
@@ -996,6 +2080,9 @@ textarea.tb-input{height:auto;padding:8px;resize:vertical;width:100%}
         ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
           name: 'sidebar.panellist.trailing', id: PANEL,
         }, Badge));
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config', key: NS,
+        }, ConfigView));
       },
     };
   },

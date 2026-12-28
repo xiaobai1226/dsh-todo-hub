@@ -1,11 +1,15 @@
-# Task board
+# To-do
 
-Open **Task board** in the sidebar to see plans, to-dos and progress across projects.
+Open **To-do** in the sidebar. The first visit walks you through connecting Gitea (or Forgejo), picking a private repository as the inbox, and choosing projects.
 
-- **Today**: overdue, due today, in progress, the next 7 days and items to review.
-- **Plans**: progress and next step of each plan, grouped by week.
+- **Today**: overdue, due today, in progress and to review. Tick the circle to finish; you can undo.
+- **Inbox / projects**: to-dos per project. Undated ones appear under **All**.
+- **Upcoming, Ideas, Completed, Plans**: by date, undecided items, by completion time, and by milestone.
 - **Board**: columns by status. Moving a card changes its status only; it starts no AI work.
-- **Item details**: tick steps, copy text, change status or date, add notes.
-- **Hand to AI**: opens a new session in the project with a prepared prompt. You send it.
+- **Details**: edit title, description, date and priority; tick steps, copy text, add notes, hand to AI.
+- **Select**: change date, priority or status, or finish, for several items at once.
+- Shortcuts: `N` new, `/` search, arrows to move, `Esc` to close.
 
-Data is stored as Gitea issues, the same ones the `project-tasks` skill reads and writes. When Gitea is unreachable the page shows the last data and disables editing.
+In any session, ask the AI to add, finish or reschedule a to-do; it works on the same data.
+
+Data is Gitea issues and milestones. When the server is unreachable the page shows the last data and disables editing. Change servers, projects and time zone in **Settings**; tokens are kept only in the DSH credential store.

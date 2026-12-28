@@ -6,14 +6,14 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format } = plugin._test;
+const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, messages } = plugin._test;
 
 test('模块按包名注册', () => {
-  assert.equal(definition.id, 'dsh-task-board');
+  assert.equal(definition.id, 'dsh-todo-hub');
   assert.deepEqual(plugin.inject, ['slots', 'locale', 'uiWorkspace']);
 });
 
-test('勾选序号与 tasks.py 一致：跳过代码块里的勾选框', () => {
+test('勾选序号与服务端一致：跳过代码块里的勾选框', () => {
   const blocks = parseMarkdown('说明\n- [ ] 一\n```text\n- [ ] 代码里的\n```\n\n- [x] 二\r\n* [X] 三');
   const items = blocks.filter((b) => b.type === 'list').flatMap((b) => b.items);
   assert.deepEqual(items.map((i) => [i.index, i.text, i.checked]),
@@ -41,4 +41,47 @@ test('日期按自然日计算', () => {
   assert.equal(addDays('2026-12-28', 6), '2027-01-03');
   assert.equal(daysBetween('2026-12-28', '2026-12-27'), -1);
   assert.equal(format('{a}/{b}', { a: 1 }), '1/{b}');
+});
+
+test('中英文文案的键一致', () => {
+  assert.deepEqual(Object.keys(messages.en).sort(), Object.keys(messages.zh).sort());
+});
+
+const task = (number, extra) => ({
+  key: `p#${number}`, projectId: 'p', number, title: `任务 ${number}`, state: 'open', status: 'ready',
+  priority: '', type: 'task', by: '', due: null, plan: null, closed: null, closedAt: null, ...extra,
+});
+const data = {
+  today: '2026-12-28',
+  projects: [{ id: 'p', name: '项目' }],
+  plans: [{ id: 7, projectId: 'p', title: '方案', state: 'open' }],
+  tasks: [
+    task(1, { due: '2026-12-30', plan: { id: 7 } }),
+    task(2),
+    task(3, { status: 'idea' }),
+    task(4, { state: 'closed', status: 'done', closed: '2026-12-28', closedAt: '2026-12-28T01:00:00Z' }),
+    task(5, { due: '2026-12-27', priority: 'P0' }),
+  ],
+  buckets: { overdue: ['p#5'], today: [], doing: [], review: [], upcoming: ['p#1'] },
+};
+const view = (name, options) => sectionsFor(name, data, { filters: {}, sort: 'due', query: '', ...options })
+  .map((s) => [s.id, s.tasks.map((t) => t.number)]);
+
+test('各视图的分组：没有日期的能在「全部」里找到，想法单独放', () => {
+  assert.deepEqual(view('today'), [['overdue', [5]]]);
+  assert.deepEqual(view('all'), [['p', [5, 1, 2]]]);
+  assert.deepEqual(view('upcoming'), [['2026-12-30', [1]]]);
+  assert.deepEqual(view('idea'), [['p', [3]]]);
+  assert.deepEqual(view('done'), [['today', [4]]]);
+  assert.deepEqual(view('p'), [['plan-7', [1]], ['loose', [5, 2]]]);
+});
+
+test('搜索跨视图，筛选作用在当前视图', () => {
+  assert.deepEqual(view('today', { query: '任务 4' }), [['search', [4]]]);
+  assert.deepEqual(view('all', { filters: { priority: 'P0' } }), [['p', [5]]]);
+});
+
+test('看板列：想法和不做的不出现', () => {
+  assert.deepEqual(data.tasks.map(laneOf), ['ready', 'ready', null, 'done', 'ready']);
+  assert.equal(laneOf(task(6, { state: 'closed', status: 'wontdo' })), null);
 });
