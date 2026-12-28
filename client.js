@@ -11,6 +11,7 @@ window.__ModuleLoader__.load({
     const PAGE_POLL = 60_000;
     const BADGE_POLL = 300_000;
     const INBOX = 'inbox';
+    const COMMON_ZONES = ['Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles'];
 
     // ---------------------------------------------------------------- 文案
     const zh = {
@@ -26,6 +27,10 @@ window.__ModuleLoader__.load({
       yesterday: '昨天', weekday: '周{w}', weekdays: '日,一,二,三,四,五,六', dateLong: '{m} 月 {d} 日 周{w}', monthDay: '{m} 月 {d} 日',
       overdue: '逾期', dueToday: '今天到期', doing: '进行中', review: '待验收', loose: '未归入方案', noDate: '无日期', todo: '待办', searchResult: '搜索结果',
       thisWeek: '本周', earlier: '更早', confirm: '确定',
+      todaySummary: '逾期 {overdue}，今天到期 {today}', dueCountHint: '逾期和今天到期的条数',
+      searchSub: '全部项目，含已完成 · {n} 条', noMatch: '没有找到「{query}」', emptyFiltered: '没有符合筛选条件的待办', onlyUndated: '只看没有日期的',
+      quickNotReady: '仓库准备好后才能在这里添加', quickError: '这个项目暂时读不到，不能添加', reopened: '已重新打开「{title}」', addTask: '添加',
+      colorNames: '蓝色,绿色,紫色,橙色,粉色,青色,黄色,靛蓝', commonZones: '常用', allZones: '全部时区',
       st_idea: '想法', st_ready: '待办', st_: '待办', st_doing: '进行中', st_review: '待验收', st_blocked: '受阻', st_done: '已完成', st_wontdo: '不做',
       by_me: '你做', by_ai: 'AI 做', by_both: 'AI 起草', by_none: '未指定', type_feature: '需求', type_bug: '缺陷', type_task: '事项',
       markDone: '标记完成', reopen: '重新打开', changeDate: '改日期', askAi: '交给 AI', openGitea: '在 Gitea 打开', more: '更多', wontdo: '不做', finish: '完成',
@@ -76,6 +81,10 @@ window.__ModuleLoader__.load({
       yesterday: 'Yesterday', weekday: '{w}', weekdays: 'Sun,Mon,Tue,Wed,Thu,Fri,Sat', dateLong: '{w} {m}/{d}', monthDay: '{m}/{d}',
       overdue: 'Overdue', dueToday: 'Due today', doing: 'In progress', review: 'To review', loose: 'Not in a plan', noDate: 'No date', todo: 'To do', searchResult: 'Search results',
       thisWeek: 'This week', earlier: 'Earlier', confirm: 'Set',
+      todaySummary: '{overdue} overdue, {today} due today', dueCountHint: 'Overdue plus due today',
+      searchSub: 'All projects, including completed · {n}', noMatch: 'Nothing matches “{query}”', emptyFiltered: 'Nothing matches the filters', onlyUndated: 'Undated only',
+      quickNotReady: 'Prepare the repository to add items here', quickError: 'This project cannot be read right now', reopened: 'Reopened “{title}”', addTask: 'Add',
+      colorNames: 'Blue,Green,Purple,Orange,Pink,Teal,Yellow,Indigo', commonZones: 'Common', allZones: 'All time zones',
       st_idea: 'Idea', st_ready: 'To do', st_: 'To do', st_doing: 'In progress', st_review: 'To review', st_blocked: 'Blocked', st_done: 'Done', st_wontdo: 'Won’t do',
       by_me: 'You', by_ai: 'AI', by_both: 'AI drafts', by_none: 'Unassigned', type_feature: 'Feature', type_bug: 'Bug', type_task: 'Task',
       markDone: 'Mark done', reopen: 'Reopen', changeDate: 'Change date', askAi: 'Hand to AI', openGitea: 'Open in Gitea', more: 'More', wontdo: 'Won’t do', finish: 'Done',
@@ -132,6 +141,7 @@ window.__ModuleLoader__.load({
       if (filters.priority && task.priority !== filters.priority) return false;
       if (filters.type && task.type !== filters.type) return false;
       if (filters.by && task.by !== filters.by) return false;
+      if (filters.undated && task.due) return false;
       return true;
     }
 
@@ -367,6 +377,7 @@ window.__ModuleLoader__.load({
       return {
         load,
         toast,
+        drafts: new Map(),
         dismiss: () => set({ toast: null }),
         set,
         getSnapshot: () => state,
@@ -480,7 +491,7 @@ window.__ModuleLoader__.load({
 
     // ---------------------------------------------------------------- 样式
     const css = `
-.th{--bg:var(--dsw-alias-bg-base);--card:var(--dsw-alias-bg-layer-1);--pop:var(--dsw-alias-bg-layer-2);--line:var(--dsw-alias-border-l1);--line2:var(--dsw-alias-border-l2);--fg:var(--dsw-alias-label-primary);--fg2:var(--dsw-alias-label-secondary);--brand:var(--dsw-alias-brand-primary);--on-brand:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base));--error:var(--dsw-alias-state-error-primary);--warn:var(--dsw-alias-state-warn-primary);--success:var(--dsw-alias-state-success-primary);--dim:color-mix(in srgb,var(--fg2) 82%,var(--bg));--faint:color-mix(in srgb,var(--fg) 4%,transparent);--hover:color-mix(in srgb,var(--fg) 5%,transparent);--sel:color-mix(in srgb,var(--fg) 8%,transparent);--red-text:color-mix(in srgb,var(--error) 80%,var(--fg));--orange-text:color-mix(in srgb,var(--warn) 62%,var(--fg));--green-text:color-mix(in srgb,var(--success) 62%,var(--fg));--shadow:var(--dsw-elevation-panel,0 8px 28px color-mix(in srgb,#000 18%,transparent));position:relative;display:flex;height:100%;min-height:0;min-width:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5;overflow:hidden;container:th/inline-size;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.th{--bg:var(--dsw-alias-bg-base);--card:var(--dsw-alias-bg-layer-1);--pop:var(--dsw-alias-bg-layer-2);--line:var(--dsw-alias-border-l1);--line2:var(--dsw-alias-border-l2);--fg:var(--dsw-alias-label-primary);--fg2:var(--dsw-alias-label-secondary);--brand:var(--dsw-alias-brand-primary);--on-brand:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base));--error:var(--dsw-alias-state-error-primary);--warn:var(--dsw-alias-state-warn-primary);--success:var(--dsw-alias-state-success-primary);--dim:var(--fg2);--faint:color-mix(in srgb,var(--fg) 4%,transparent);--hover:color-mix(in srgb,var(--fg) 5%,transparent);--sel:color-mix(in srgb,var(--fg) 8%,transparent);--red-text:color-mix(in srgb,var(--error) 80%,var(--fg));--orange-text:color-mix(in srgb,var(--warn) 52%,var(--fg));--green-text:color-mix(in srgb,var(--success) 52%,var(--fg));--shadow:var(--dsw-elevation-panel,0 8px 28px color-mix(in srgb,#000 18%,transparent));position:relative;display:flex;height:100%;min-height:0;min-width:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5;overflow:hidden;container:th/inline-size;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .th *{box-sizing:border-box}
 .th button,.th input,.th select,.th textarea{font:inherit;color:inherit}
 .th button{cursor:pointer;background:none;border:0;padding:0}
@@ -508,6 +519,7 @@ window.__ModuleLoader__.load({
 .th-col{max-width:760px;margin:0 auto;width:100%}
 .th-main.wide .th-col{max-width:none}
 .th-titlerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.th-titles{flex:1 1 160px;min-width:0}
 .th-titlerow h1{font-size:22px;line-height:1.3;font-weight:700}
 .th-sub{font-size:12px;color:var(--dim);margin-top:2px}
 .th-spacer{flex:1}
@@ -561,9 +573,8 @@ window.__ModuleLoader__.load({
 .th-date{font-size:12px;color:var(--dim);white-space:nowrap;margin-top:1px}
 .th-date.red{color:var(--red-text);font-weight:600}
 .th-date.today{color:var(--fg);font-weight:600}
-.th-acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;background:var(--pop);border:1px solid var(--line2);border-radius:8px;padding:1px;box-shadow:var(--shadow);opacity:0;pointer-events:none}
-.th-row:hover .th-acts,.th-row:focus-within .th-acts{opacity:1;pointer-events:auto}
-.th-row:hover .th-acts~*,.th-row:hover .th-date,.th-row:focus-within .th-date{visibility:hidden}
+.th-acts{display:flex;gap:2px;flex:none;align-self:center;visibility:hidden}
+.th-row:hover .th-acts,.th-row:focus-within .th-acts{visibility:visible}
 .th .th-acts .th-ib{height:26px;min-width:26px}
 .th-hint{display:flex;align-items:center;gap:8px;margin-top:20px;padding:10px 12px;border-radius:10px;background:var(--faint);font-size:12.5px;color:var(--fg2)}
 .th .th-link{font-weight:600;text-decoration:underline;text-underline-offset:2px}
@@ -577,6 +588,7 @@ window.__ModuleLoader__.load({
 .th-banner>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .th-detail{width:400px;flex:none;border-left:1px solid var(--line2);display:flex;flex-direction:column;background:var(--card);min-height:0}
 .th-dhead{display:flex;align-items:center;gap:6px;padding:10px 12px 6px 20px;font-size:12px;color:var(--dim)}
+.th-detail:focus{outline:none}
 .th-dbody{flex:1;min-height:0;overflow:auto;padding:4px 20px 24px;overflow-wrap:anywhere}
 .th-dtitle{display:flex;gap:10px;align-items:flex-start}
 .th .th-dtitle .th-check{margin-top:4px}
@@ -696,19 +708,23 @@ window.__ModuleLoader__.load({
 .th-form{padding:14px 12px;border-top:1px solid var(--line);background:var(--faint)}
 .th .only-narrow{display:none}
 .th-scrim{display:none}
+.th .th-scrim.detail{z-index:15}
 .th.embedded{height:auto;overflow:visible;display:block}
 .th.embedded .th-page{padding:0;overflow:visible}
+@container th (max-width:1120px){
+.th-detail{position:absolute;top:0;bottom:0;right:0;z-index:20;width:min(420px,100%);box-shadow:var(--shadow)}
+.th-scrim.detail{display:block;position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--fg) 14%,transparent)}
+}
 @container th (max-width:860px){
 .th-nav{position:absolute;top:0;bottom:0;left:0;z-index:25;display:none}
 .th-nav.open{display:flex;box-shadow:var(--shadow)}
 .th .only-narrow{display:inline-flex}
-.th-detail{position:absolute;top:0;bottom:0;right:0;z-index:20;width:min(420px,100%);box-shadow:var(--shadow)}
 .th-scrim{display:block;position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--fg) 14%,transparent)}
 .th-head{padding:16px 16px 0}.th-scroll{padding:4px 8px 96px}
 .th-search{width:120px}.th-search .th-kbd{display:none}
 .th-page{padding:24px 16px 40px}
 }
-@media (hover:none){.th-acts{display:none}.th .th-row .th-date{visibility:visible}.th .th-card .th-move{opacity:1}}
+@media (hover:none){.th-acts{visibility:visible}.th .th-card .th-move{opacity:1}}
 @media (prefers-reduced-motion:reduce){.th *{animation:none!important;transition:none!important}}
 `;
 
@@ -732,8 +748,9 @@ window.__ModuleLoader__.load({
       const sectionTitle = (title, today) => {
         if (!Array.isArray(title)) return title;
         if (title[0] !== 'day') return t(title[0]);
-        const label = dueText(title[1], today).text;
-        return label === shortDate(title[1]) ? longDate(title[1]) : `${label} · ${longDate(title[1])}`;
+        const date = title[1];
+        const full = date.slice(0, 4) === today.slice(0, 4) ? longDate(date) : `${date.slice(0, 4)} · ${longDate(date)}`;
+        return daysBetween(today, date) === 1 ? `${t('tomorrow')} · ${full}` : full;
       };
 
       // ------------------------------------------------------------ 弹出菜单
@@ -809,7 +826,8 @@ window.__ModuleLoader__.load({
         }, menu.groups.map((group, g) => h(Fragment, { key: g },
           group.title ? h('div', { className: 'th-menu-title' }, group.title) : null,
           group.items.map((item, i) => h('button', {
-            key: i, type: 'button', role: 'menuitem',
+            key: i, type: 'button', role: item.checked === undefined ? 'menuitem' : 'menuitemradio',
+            'aria-checked': item.checked === undefined ? undefined : !!item.checked,
             onClick: () => { close(true); item.onSelect(); },
           }, h('span', { className: 'tick' }, item.checked ? icon('check', 13) : null), item.label,
           item.hint ? h('span', { className: 'hint' }, item.hint) : null)),
@@ -856,13 +874,24 @@ window.__ModuleLoader__.load({
         });
       }
 
-      const toggleDone = (task) => (isOpen(task) ? closeTask(task) : reopen(task, 'ready'));
+      async function reopenWithUndo(task, status) {
+        const result = await reopen(task, status);
+        if (result.error) return;
+        store.toast(t('reopened', { title: task.title }), {
+          actionLabel: t('undo'), action: () => {
+            store.dismiss();
+            void store.act(task.key, { ...ref(task), action: task.status === 'wontdo' ? 'wontdo' : 'done' }, { quiet: true });
+          },
+        });
+      }
+
+      const toggleDone = (task) => (isOpen(task) ? closeTask(task) : reopenWithUndo(task, 'ready'));
       const change = (task, changes) => store.act(task.key, { ...ref(task), action: 'update', changes, ifUpdated: task.updated });
 
       /** 看板拖动或菜单只改状态，不会让 AI 开工。 */
       function moveTo(task, lane) {
         if (lane === 'done') return closeTask(task);
-        if (!isOpen(task)) return reopen(task, lane);
+        if (!isOpen(task)) return reopenWithUndo(task, lane);
         return change(task, { status: lane });
       }
 
@@ -904,13 +933,13 @@ window.__ModuleLoader__.load({
         }, icon('check', 11));
       }
 
-      function Meta({ task, state, showProject, showPlan }) {
+      function Meta({ task, state, showProject, showPlan, showDone }) {
         const project = projectOf(state.data, task.projectId);
         const { done, total } = task.checklist;
         const tone = { doing: ' green', blocked: ' orange' }[task.status] || '';
         return h('div', { className: 'th-meta' },
           showProject && project ? h('span', null, dot(project.color), project.name) : null,
-          ['doing', 'review', 'blocked', 'idea', 'wontdo'].includes(task.status)
+          ['doing', 'review', 'blocked', 'idea', 'wontdo', ...(showDone ? ['done'] : [])].includes(task.status)
             ? h('span', { className: `th-tag${tone}` }, t(`st_${task.status}`)) : null,
           showPlan && task.plan ? h('span', null, icon('plans', 12), task.plan.title) : null,
           task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null,
@@ -941,8 +970,7 @@ window.__ModuleLoader__.load({
           : h(CheckButton, { task, state }),
         h('div', { className: 'th-body' },
           h('div', { className: 'th-name' }, task.title),
-          h(Meta, { task, state, showProject: ui.showProject, showPlan: ui.showPlan })),
-        due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
+          h(Meta, { task, state, showProject: ui.showProject, showPlan: ui.showPlan, showDone: ui.searching })),
         picking || !isOpen(task) ? null : h('div', { className: 'th-acts', onClick: (e) => e.stopPropagation() },
           h('button', {
             type: 'button', className: 'th-ib', disabled: !canWrite, title: t('changeDate'), 'aria-label': `${t('changeDate')}：${task.title}`,
@@ -951,7 +979,8 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button', className: 'th-ib', title: t('askAi'), 'aria-label': `${t('askAi')}：${task.title}`,
             disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, projectOf(state.data, task.projectId)),
-          }, icon('spark', 14))));
+          }, icon('spark', 14))),
+        due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null);
       }
 
       const Empty = ({ title, hint, mark }) => h('div', { className: 'th-empty' }, mark ? icon(mark, 34) : null, h('strong', null, title), hint);
@@ -1130,14 +1159,23 @@ window.__ModuleLoader__.load({
         }));
       }
 
-      function Detail({ task, state, onClose }) {
+      function Detail({ task, state, onClose, autoFocus }) {
         const menu = useContext(MenuContext);
         const [detail, setDetail] = useState(null);
         const [error, setError] = useState(null);
         const [attempt, setAttempt] = useState(0);
         const [titleDraft, setTitle] = useState(null);
-        const [bodyDraft, setBody] = useState(null);
-        const [note, setNote] = useState('');
+        // 草稿按待办保存，关掉详情或切到别的条目再回来还在。
+        const [draft] = useState(() => store.drafts.get(task.key) || {});
+        const [bodyDraft, setBody] = useState(draft.body ?? null);
+        const [note, setNote] = useState(draft.note ?? '');
+        const baseBody = useRef(draft.base);
+        const panel = useRef(null);
+        useEffect(() => {
+          if (bodyDraft === null && !note) store.drafts.delete(task.key);
+          else store.drafts.set(task.key, { body: bodyDraft, note, base: baseBody.current });
+        }, [bodyDraft, note]);
+        useEffect(() => { if (autoFocus) panel.current?.focus(); }, []);
         const [clash, setClash] = useState(false);
         const [checks, setChecks] = useState({});
         useEffect(() => {
@@ -1180,6 +1218,15 @@ window.__ModuleLoader__.load({
           if (!value || value === task.title) setTitle(null);
           else void saveText({ title: value }, setTitle);
         };
+        const saveBody = () => {
+          // 编辑期间正文被别处改过：先提示，再点一次才覆盖。
+          if (baseBody.current !== undefined && detail.body !== baseBody.current) {
+            baseBody.current = detail.body;
+            setClash(true);
+            return;
+          }
+          void saveText({ body: bodyDraft }, setBody);
+        };
         const toggle = async (item, checked) => {
           setChecks((c) => ({ ...c, [item.index]: checked }));
           const result = await store.act(task.key, { ...ref(task), action: 'check', index: item.index, checked, expect: item.text });
@@ -1199,7 +1246,7 @@ window.__ModuleLoader__.load({
         }, extra.icon ? icon(extra.icon, 14) : null, text);
         const statusText = t(`st_${task.status || 'ready'}`);
 
-        return h('aside', { className: 'th-detail', 'aria-label': task.title },
+        return h('aside', { className: 'th-detail', 'aria-label': task.title, ref: panel, tabIndex: -1 },
           h('div', { className: 'th-dhead' }, dot(project?.color), h('span', null, `${project?.name} · #${task.number}`), h('span', { className: 'th-spacer' }),
             task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
             open ? h('button', {
@@ -1239,7 +1286,7 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'th-btn small', onClick: () => setAttempt((n) => n + 1) }, t('retry'))) : null,
             !detail ? (error ? null : h('div', { className: 'th-skel', 'aria-label': t('loading') })) : h(Fragment, null,
               h('div', { className: 'th-h' }, t('description'),
-                bodyDraft === null ? h('button', { type: 'button', className: 'th-btn small', disabled: locked, onClick: () => setBody(detail.body) }, t('edit')) : null),
+                bodyDraft === null ? h('button', { type: 'button', className: 'th-btn small', disabled: locked, onClick: () => { baseBody.current = detail.body; setBody(detail.body); } }, t('edit')) : null),
               bodyDraft === null
                 ? (detail.body ? h(Markdown, { source: detail.body, disabled: locked, checks, onCheck: canWrite ? toggle : null })
                   : h('p', { className: 'th-meta' }, t('noBody')))
@@ -1247,9 +1294,15 @@ window.__ModuleLoader__.load({
                   h('textarea', {
                     className: 'th-ta', rows: Math.min(20, Math.max(6, bodyDraft.split('\n').length + 1)), autoFocus: true,
                     'aria-label': t('bodyLabel'), value: bodyDraft, onChange: (e) => setBody(e.target.value),
+                    onKeyDown: (e) => {
+                      if (e.key !== 'Escape') return;
+                      e.stopPropagation();
+                      if (bodyDraft === detail.body) setBody(null);
+                      else e.target.blur();
+                    },
                   }),
                   h('div', { className: 'th-actions' },
-                    h('button', { type: 'button', className: 'th-btn primary small', disabled: locked, onClick: () => saveText({ body: bodyDraft }, setBody) }, t('save')),
+                    h('button', { type: 'button', className: 'th-btn primary small', disabled: locked, onClick: saveBody }, t('save')),
                     h('button', { type: 'button', className: 'th-btn small', onClick: () => { setBody(null); setClash(false); } }, t('cancel')))),
               h('div', { className: 'th-h' }, t('notes')),
               detail.comments.map((c, key) => h('div', { key, className: 'th-note' },
@@ -1258,6 +1311,7 @@ window.__ModuleLoader__.load({
               h('textarea', {
                 className: 'th-ta', rows: 2, placeholder: t('addNote'), 'aria-label': t('addNote'),
                 value: note, disabled: !canWrite, onChange: (e) => setNote(e.target.value),
+                onKeyDown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.target.blur(); } },
               }),
               note.trim() ? h('div', { className: 'th-actions' },
                 h('button', { type: 'button', className: 'th-btn small', disabled: locked, onClick: addNote }, t('addNoteButton'))) : null)),
@@ -1270,7 +1324,9 @@ window.__ModuleLoader__.load({
       function QuickAdd({ state, view, preset, inputRef }) {
         const menu = useContext(MenuContext);
         const targets = state.data.projects.filter((p) => p.ready && !p.error);
-        const fallback = targets.find((p) => p.id === view) || targets.find((p) => p.id === INBOX) || targets[0];
+        // 正在看某个项目而它不可写时，不能悄悄改存到别处。
+        const viewing = state.data.projects.find((p) => p.id === view);
+        const fallback = viewing ? targets.find((p) => p.id === view) : targets.find((p) => p.id === INBOX) || targets[0];
         const defaults = { due: view === 'today' ? state.data.today : null, projectId: null, priority: '', planId: null };
         const [title, setTitle] = useState('');
         const [focused, setFocused] = useState(false);
@@ -1305,7 +1361,10 @@ window.__ModuleLoader__.load({
         const disabled = !project || state.stale;
         const status = view === 'idea' ? 'idea' : preset?.status || 'ready';
         const due = values.due ? dueText(values.due, state.data.today).text : null;
-        const patch = (next) => setValues((v) => ({ ...v, ...next }));
+        const patch = (next) => {
+          setValues((v) => ({ ...v, ...next }));
+          inputRef.current?.focus(); // 选完回到输入框，回车就是保存
+        };
         const expanded = focused || title || choosing;
 
         async function submit(e) {
@@ -1334,7 +1393,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'th-quick-line' }, icon('plus'),
           h('input', {
             ref: inputRef, value: title, maxLength: 250, disabled, onChange: (e) => setTitle(e.target.value),
-            placeholder: t(!project ? 'quickNone' : status === 'idea' ? 'quickIdea' : 'quick'), 'aria-label': t('quick'),
+            placeholder: t(!project ? (viewing ? (viewing.error ? 'quickError' : 'quickNotReady') : 'quickNone') : status === 'idea' ? 'quickIdea' : 'quick'), 'aria-label': t('quick'),
             onKeyDown: (e) => {
               if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault();
               if (e.key === 'Escape') {
@@ -1344,13 +1403,15 @@ window.__ModuleLoader__.load({
               }
             },
           }),
-          h('span', { className: 'th-kbd', 'aria-hidden': true }, 'N')),
+          disabled ? null : h('span', { className: 'th-kbd', 'aria-hidden': true }, 'N')),
         expanded && project ? h('div', { className: 'th-chips' },
           chip(due || t('date'), !!values.due, () => dateMenu(values.due, state.data.today, (value) => patch({ due: value })), icon('cal', 12)),
           chip(project.name, false, () => choiceMenu(t('project'), targets.map((p) => [p.id, p.name]), project.id, (id) => patch({ projectId: id, planId: null })), dot(project.color)),
           chip(values.priority || t('priority'), !!values.priority, () => choiceMenu(t('priority'), PRIORITY_OPTIONS(), values.priority, (priority) => patch({ priority })), icon('flag', 12)),
           plans.length ? chip(plan?.title || t('plan'), !!plan, () => choiceMenu(t('plan'), [[null, t('noPlan')], ...plans.map((p) => [p.id, p.title])], plan?.id ?? null, (planId) => patch({ planId })), icon('plans', 12)) : null,
-          status !== 'ready' && status !== 'idea' ? h('span', { className: 'th-tag' }, t(`st_${status}`)) : null) : null);
+          status !== 'ready' && status !== 'idea' ? h('span', { className: 'th-tag' }, t(`st_${status}`)) : null,
+          h('span', { className: 'th-spacer' }),
+          h('button', { type: 'submit', className: 'th-btn primary small', disabled: !title.trim() || busy, onMouseDown: (e) => e.preventDefault() }, t('addTask'))) : null);
       }
 
       // ------------------------------------------------------------ 导航和页头
@@ -1361,7 +1422,7 @@ window.__ModuleLoader__.load({
         const due = [...data.buckets.overdue, ...data.buckets.today].filter((key) => byKey.get(key) && isOpen(byKey.get(key))).length;
         const item = (id, lead, label, n, red) => h('button', {
           key: id, type: 'button', className: 'th-item', 'aria-current': view === id ? 'page' : undefined, onClick: () => go(id),
-        }, lead, h('span', null, label), n ? h('span', { className: `n${red ? ' red' : ''}` }, n) : null);
+        }, lead, h('span', null, label), n ? h('span', { className: `n${red ? ' red' : ''}`, title: red ? t('dueCountHint') : undefined }, n) : null);
         const inbox = data.projects.find((p) => p.id === INBOX);
         return h('nav', { className: `th-nav${navOpen ? ' open' : ''}`, 'aria-label': t('title') },
           h('div', { className: 'th-nav-title' }, t('title')),
@@ -1437,6 +1498,40 @@ window.__ModuleLoader__.load({
         const task = sel ? data.tasks.find((x) => x.key === sel) : null;
 
         const stopPicking = () => { setPicking(false); setPicked(new Set()); };
+        const headRef = useRef(null);
+        const scrollRef = useRef(null);
+        const scrimRef = useRef(null);
+        const focusDetail = useRef(false);
+        const rowOf = (key) => root.current?.querySelector(`.th-row[data-key="${key}"],.th-card[data-key="${key}"]`);
+        const closeDetail = () => {
+          const key = sel;
+          setSel(null);
+          setTimeout(() => rowOf(key)?.focus(), 0);
+        };
+        // 详情盖在清单上时，清单和导航不可操作，Tab 只在详情里走。
+        useEffect(() => {
+          const nodes = () => [headRef.current, scrollRef.current, root.current?.querySelector('.th-nav')].filter(Boolean);
+          const apply = () => {
+            const overlay = !!scrimRef.current && getComputedStyle(scrimRef.current).display !== 'none';
+            for (const node of nodes()) node.inert = overlay;
+            const panel = root.current?.querySelector('.th-detail');
+            if (!panel) return;
+            if (overlay) {
+              panel.setAttribute('role', 'dialog');
+              panel.setAttribute('aria-modal', 'true');
+            } else {
+              panel.removeAttribute('role');
+              panel.removeAttribute('aria-modal');
+            }
+          };
+          apply();
+          const observer = new ResizeObserver(apply);
+          observer.observe(root.current);
+          return () => {
+            observer.disconnect();
+            for (const node of nodes()) node.inert = false;
+          };
+        }, [sel, !!task]);
         const go = (id) => {
           setView(id);
           setSel(null);
@@ -1449,10 +1544,10 @@ window.__ModuleLoader__.load({
         };
 
         const ui = {
-          sel, picking, picked,
+          sel, picking, picked, searching,
           showProject: searching || !(project || view === 'all' || view === 'idea'),
           showPlan: !project && !plan,
-          open: setSel,
+          open: (key) => { focusDetail.current = true; setSel(key); },
           openPlan: (key) => { setPlan(key); setSel(null); },
           toggle: (key) => setPicked((s) => {
             const next = new Set(s);
@@ -1473,7 +1568,7 @@ window.__ModuleLoader__.load({
             if (e.target !== document.body && !node.contains(e.target)) return;
             if (e.key === 'Escape') {
               if (menu.isOpen) menu.close(true);
-              else if (sel) setSel(null);
+              else if (sel) closeDetail();
               else if (picking) stopPicking();
               else if (navOpen) setNavOpen(false);
               else return;
@@ -1488,13 +1583,19 @@ window.__ModuleLoader__.load({
               e.preventDefault();
               searchRef.current?.focus();
             } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              // 焦点在详情内部时，方向键留给详情滚动。
+              if (e.target.closest?.('.th-detail') && !e.target.classList.contains('th-detail')) return;
               const rows = [...node.querySelectorAll('.th-row,.th-card')];
               if (!rows.length) return;
               e.preventDefault();
-              const index = rows.indexOf(document.activeElement?.closest?.('.th-row,.th-card'));
+              const active = document.activeElement?.closest?.('.th-row,.th-card') ?? rows.find((r) => r.dataset.key === sel);
+              const index = rows.indexOf(active);
               const next = rows[Math.max(0, Math.min(rows.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))];
               next.focus();
-              if (sel) setSel(next.dataset.key);
+              if (sel) {
+                focusDetail.current = false;
+                setSel(next.dataset.key);
+              }
             }
           };
           document.addEventListener('keydown', onKey);
@@ -1506,10 +1607,14 @@ window.__ModuleLoader__.load({
           idea: [t('idea'), t('ideaSub')], done: [t('done'), t('doneSub')], plans: [plan ? plan.title : t('plans'), t('plansSub')],
           [INBOX]: [t('inbox'), t('inboxSub', { repo: project?.repo })],
         };
-        const [title, sub] = HEAD[view] || [project?.name, t('projectSub', { repo: project?.repo, dir: project?.workspace || t('noDir') })];
-
         const sections = sectionsFor(view, data, { filters, sort, query });
         const filtered = Object.values(filters).some(Boolean);
+        let [title, sub] = HEAD[view] || [project?.name, t('projectSub', { repo: project?.repo, dir: project?.workspace || t('noDir') })];
+        if (searching) [title, sub] = [t('searchResult'), t('searchSub', { n: sections.reduce((n, x) => n + x.tasks.length, 0) })];
+        else if (view === 'today') {
+          const size = (id) => sections.find((x) => x.id === id)?.tasks.length ?? 0;
+          if (size('overdue') + size('today')) sub = `${sub} · ${t('todaySummary', { overdue: size('overdue'), today: size('today') })}`;
+        } else if (view === 'all' && filters.undated) sub = t('onlyUndated');
         const setFilter = (name, value) => setFilters((f) => ({ ...f, [name]: value }));
         const filterMenu = () => {
           const group = (name, label, options) => ({
@@ -1518,6 +1623,7 @@ window.__ModuleLoader__.load({
           });
           const groups = [];
           if (!project) groups.push(group('project', t('project'), data.projects.map((p) => [p.id, p.name])));
+          groups.push(group('undated', t('date'), [['yes', t('noDate')]]));
           groups.push(group('priority', t('priority'), ['P0', 'P1', 'P2', 'P3'].map((p) => [p, p])));
           groups.push(group('type', t('type'), ['feature', 'bug', 'task'].map((x) => [x, t(`type_${x}`)])));
           groups.push(group('by', t('actor'), ['me', 'ai', 'both'].map((x) => [x, t(`by_${x}`)])));
@@ -1526,7 +1632,7 @@ window.__ModuleLoader__.load({
 
         let content;
         if (searching) {
-          content = sections.length ? h(Sections, { sections, state, ui, limit: 100 }) : h(Empty, { title: t('emptyHere') });
+          content = sections.length ? h(Sections, { sections, state, ui, limit: 100 }) : h(Empty, { title: t('noMatch', { query: query.trim() }) });
         } else if (view === 'plans') {
           const open = data.plans.filter((p) => p.state === 'open');
           content = plan ? h(PlanDetail, { plan, state, ui: { ...ui, showProject: false }, mode, filters })
@@ -1539,10 +1645,11 @@ window.__ModuleLoader__.load({
           const undated = data.tasks.filter((x) => isActive(x) && !x.due).length;
           content = h(Fragment, null,
             sections.length ? h(Sections, { key: view, sections, state, ui, limit: view === 'done' ? 60 : 0 })
-              : view === 'today' && !filtered ? h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') })
-                : h(Empty, { title: t('emptyHere'), hint: project && !filtered ? t('emptyProject') : view === 'idea' ? t('emptyIdea') : null }),
-            view === 'today' && undated ? h('div', { className: 'th-hint' }, icon('cal'), h('span', null, t('undated', { n: undated })), h('span', { className: 'th-spacer' }),
-              h('button', { type: 'button', className: 'th-link', onClick: () => go('all') }, t('arrange'))) : null);
+              : filtered ? h(Empty, { title: t('emptyFiltered') })
+                : view === 'today' ? h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') })
+                  : h(Empty, { title: t('emptyHere'), hint: project?.ready && !project.error ? t('emptyProject') : view === 'idea' ? t('emptyIdea') : null }),
+            view === 'today' && undated && !filtered ? h('div', { className: 'th-hint' }, icon('cal'), h('span', null, t('undated', { n: undated })), h('span', { className: 'th-spacer' }),
+              h('button', { type: 'button', className: 'th-link', onClick: () => { go('all'); setFilters({ undated: 'yes' }); } }, t('arrange'))) : null);
         }
 
         const failing = data.projects.filter((p) => p.error);
@@ -1554,11 +1661,10 @@ window.__ModuleLoader__.load({
           h(Nav, { state, view, navOpen, go, goSettings }),
           navOpen ? h('div', { className: 'th-scrim', onClick: () => setNavOpen(false) }) : null,
           h('div', { className: `th-main${isBoard ? ' wide' : ''}` },
-            h('header', { className: 'th-head' }, h('div', { className: 'th-col' },
+            h('header', { className: 'th-head', ref: headRef }, h('div', { className: 'th-col' },
               h('div', { className: 'th-titlerow' },
                 h('button', { type: 'button', className: 'th-ib only-narrow', 'aria-label': t('openNav'), onClick: () => setNavOpen(true) }, icon('menu')),
-                h('div', null, h('h1', null, title), h('div', { className: 'th-sub' }, sub)),
-                h('span', { className: 'th-spacer' }),
+                h('div', { className: 'th-titles' }, h('h1', null, title), h('div', { className: 'th-sub' }, sub)),
                 h('label', { className: 'th-search' }, icon('search', 14),
                   h('input', {
                     ref: searchRef, value: query, placeholder: t('search'), 'aria-label': t('search'), onChange: (e) => setQuery(e.target.value),
@@ -1580,7 +1686,7 @@ window.__ModuleLoader__.load({
                 }, t(m === 'list' ? 'list' : 'boardView')))) : null),
               view === 'done' || view === 'plans' ? null : h(QuickAdd, { state, view, preset, inputRef: quickRef }),
               filtered ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setFilters({}) }, icon('close', 12), t('clearFilters'))) : null)),
-            h('div', { className: 'th-scroll' }, h('div', { className: 'th-col' },
+            h('div', { className: 'th-scroll', ref: scrollRef }, h('div', { className: 'th-col' },
               state.stale ? banner('stale', t(state.errorKind === 'network' ? 'stale' : 'staleReason', {
                 time: state.fetchedAt ? new Date(state.fetchedAt).toLocaleString() : '', reason: state.error,
               }), t(state.errorKind === 'network' ? 'retry' : 'openSettings'), state.errorKind === 'network' ? () => store.load(true) : goSettings,
@@ -1589,8 +1695,8 @@ window.__ModuleLoader__.load({
               unready.length && !state.stale ? banner('unready', `${unready.map((p) => p.name).join('、')}：${t('readOnly')}`, t('goPrepare'), goSettings) : null,
               content)),
             h(FloatBar, { state, ui })),
-          task ? h('div', { className: 'th-scrim', onClick: () => setSel(null) }) : null,
-          task ? h(Detail, { key: task.key, task, state, onClose: () => setSel(null) }) : null);
+          task ? h('div', { className: 'th-scrim detail', ref: scrimRef, onClick: closeDetail }) : null,
+          task ? h(Detail, { key: task.key, task, state, onClose: closeDetail, autoFocus: focusDetail.current }) : null);
       }
 
       // ------------------------------------------------------------ 引导和设置共用
@@ -1888,8 +1994,8 @@ window.__ModuleLoader__.load({
             inbox ? null : h(Field, { label: t('displayName') }, h('input', { className: 'th-input', value: name, maxLength: 60, onChange: (e) => setName(e.target.value) })),
             h('div', { className: 'th-field' }, h('span', null, t('localDir')), h(WorkspaceSelect, { value: workspace, workspaces, onChange: setWorkspace, label: t('localDir') }),
               h('small', null, t('dirHelp'))),
-            project && !inbox ? h('div', { className: 'th-field' }, h('span', null, t('color')), h('div', { className: 'th-swatches' }, settings.colors.map((c) => h('button', {
-              key: c, type: 'button', className: 'th-swatch', style: { background: c }, 'aria-label': c, 'aria-pressed': color === c, onClick: () => setColor(c),
+            project && !inbox ? h('div', { className: 'th-field' }, h('span', null, t('color')), h('div', { className: 'th-swatches' }, settings.colors.map((c, i) => h('button', {
+              key: c, type: 'button', className: 'th-swatch', style: { background: c }, 'aria-label': t('colorNames').split(',')[i], title: t('colorNames').split(',')[i], 'aria-pressed': color === c, onClick: () => setColor(c),
             })))) : null),
           h('div', { className: 'th-actions' },
             project ? h(ConfirmButton, { label: t('remove'), disabled: task.busy, onConfirm: () => task.run(async () => { await store.save('/projects/remove', { id: project.id }); onClose(); }) }) : null,
@@ -1995,7 +2101,8 @@ window.__ModuleLoader__.load({
             className: 'th-input', value: settings.preferences.timeZone ?? '', disabled: task.busy,
             onChange: (e) => task.run(() => store.save('/preferences', { timeZone: e.target.value || null })),
           }, h('option', { value: '' }, t('followSystem', { zone: settings.systemTimeZone })),
-          zones.current.map((z) => h('option', { key: z, value: z }, z))))));
+          h('optgroup', { label: t('commonZones') }, COMMON_ZONES.map((z) => h('option', { key: z, value: z }, z))),
+          h('optgroup', { label: t('allZones') }, zones.current.filter((z) => !COMMON_ZONES.includes(z)).map((z) => h('option', { key: z, value: z }, z)))))));
       }
 
       // ------------------------------------------------------------ 根
