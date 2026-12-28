@@ -1,0 +1,37 @@
+{
+  "name": "dsh-task-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH 推进台：一处看所有项目的方案、待办和进度，数据存在自己的 Gitea。",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "lib", "client.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}

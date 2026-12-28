@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Task board",
+    "description": "Plans, to-dos and progress across projects. Data lives in your Gitea; needs the project-tasks script and tea on this machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}

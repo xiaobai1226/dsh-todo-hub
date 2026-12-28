@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "推进台",
+    "description": "一处看所有项目的方案、待办和进度。数据存在自己的 Gitea，需要本机装好 project-tasks 脚本和 tea。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
