@@ -1664,11 +1664,17 @@ window.__ModuleLoader__.load({
         return h('aside', {
           className: `th-detail${dropping ? ' dropping' : ''}`, 'aria-label': task.title, ref: panel, tabIndex: -1, 'data-drop': t('dropNow'),
           style: state.detailWidth ? { '--detail-w': `${state.detailWidth}px` } : undefined,
-          onDragOver: (e) => { if (hasFiles(e)) { e.preventDefault(); setDropping(true); } },
-          onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false); },
+          // DSH 在整个页面上接拖放和粘贴；详情里的文件要拦下来，否则会同时进对话输入框。
+          onDragEnter: (e) => { if (hasFiles(e)) e.stopPropagation(); },
+          onDragOver: (e) => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); setDropping(true); } },
+          onDragLeave: (e) => {
+            if (hasFiles(e)) e.stopPropagation();
+            if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false);
+          },
           onDrop: (e) => {
             if (!hasFiles(e)) return;
             e.preventDefault();
+            e.stopPropagation();
             setDropping(false);
             addFiles([...e.dataTransfer.files]);
           },
@@ -1676,6 +1682,7 @@ window.__ModuleLoader__.load({
             const files = [...(e.clipboardData?.files ?? [])];
             if (!files.length || !canWrite) return;
             e.preventDefault();
+            e.stopPropagation();
             addFiles(files);
           },
         },
