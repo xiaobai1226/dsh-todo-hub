@@ -11,6 +11,8 @@ window.__ModuleLoader__.load({
     const PAGE_POLL = 60_000;
     const BADGE_POLL = 300_000;
     const INBOX = 'inbox';
+    const UPLOAD_LIMIT = 50 * 1024 * 1024;
+    const IMAGE_NAME = /\.(png|jpe?g|gif|webp)$/i;
     const REMIND_TICK = 30_000;
     const REMIND_REFRESH = 300_000;
     // DSH 没开时错过的提醒，只补这么久以内的。
@@ -80,6 +82,7 @@ window.__ModuleLoader__.load({
       configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
       repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」，下次 {date}', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
       remind: '提醒', remindNone: '不提醒', remindTime: '其他时间', remindTitle: '待办提醒', remindMany: '{n} 条待办到时间了', remindSection: '提醒', remindHelp: '到点在这台电脑上弹系统通知。关掉窗口仍会提醒，退出 DSH 后不响，下次打开补发 24 小时内的。', remindTest: '发送测试通知', remindTestBody: '看到这条说明提醒可以正常弹出。点一下应该回到待办页面。', remindSent: '已发送。没看到弹窗的话，到「系统设置 → 通知 → DeepSeek Harness」里允许通知。', remindUnavailable: '这个页面弹不了系统通知，请在 DSH 桌面应用里使用。',
+      attachments: '附件', addFile: '添加图片或文件', dropHint: '也可以拖进来，或直接粘贴截图', dropNow: '松手上传', uploading: '正在上传 {name}…', tooBig: '{name} 超过 50 MB，没有上传', uploadFailed: '{name} 没传上去：{reason}', download: '下载', downloadFailed: '下载失败：{reason}', removeFile: '删除 {name}', viewImage: '查看大图 {name}', imageFailed: '图片读不出来，可以在 Gitea 里打开', screenshot: '截图',
       every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
       repeatOnWeek: '每周{days}', repeatOnMonth: '每月 {days} 号', repeatDays: '（{days}）', listSeparator: '、', pickWeekdays: '星期几（可多选）', pickMonthDays: '几号（可多选）', weekShort: '周{w}',
     };
@@ -138,6 +141,7 @@ window.__ModuleLoader__.load({
       configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
       repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed “{title}”, next {date}', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
       remind: 'Reminder', remindNone: 'No reminder', remindTime: 'Other time', remindTitle: 'To-do reminder', remindMany: '{n} to-dos are due', remindSection: 'Reminders', remindHelp: 'Shows a system notification on this computer. Closing the window keeps reminders; quitting DSH stops them, and those missed in the last 24 hours are shown on the next start.', remindTest: 'Send a test notification', remindTestBody: 'Reminders work if you can see this. Clicking it should open the To-do page.', remindSent: 'Sent. If nothing appeared, allow notifications under System Settings → Notifications → DeepSeek Harness.', remindUnavailable: 'This page cannot show system notifications. Use the DSH desktop app.',
+      attachments: 'Attachments', addFile: 'Add images or files', dropHint: 'You can also drop files here or paste a screenshot', dropNow: 'Drop to upload', uploading: 'Uploading {name}…', tooBig: '{name} is over 50 MB and was not uploaded', uploadFailed: '{name} was not uploaded: {reason}', download: 'Download', downloadFailed: 'Download failed: {reason}', removeFile: 'Delete {name}', viewImage: 'View {name}', imageFailed: 'Cannot show this image. Open it in Gitea.', screenshot: 'Screenshot',
       every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
       repeatOnWeek: 'Weekly on {days}', repeatOnMonth: 'Monthly on {days}', repeatDays: ' ({days})', listSeparator: ', ', pickWeekdays: 'Weekdays', pickMonthDays: 'Days of the month', weekShort: '{w}',
     };
@@ -177,6 +181,11 @@ window.__ModuleLoader__.load({
     /** 现在该弹的提醒：到点了、没超过补发时限、还没做完。 */
     const dueReminders = (tasks, now) => tasks.filter((task) => task.state === 'open' && task.status !== 'idea'
       && task.remindAt && task.remindAt <= now && now - task.remindAt < REMIND_WINDOW);
+
+    const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+    const assetUrl = (ref, asset, commentId) => new URL(`${API}/asset?${new URLSearchParams({
+      projectId: ref.projectId, number: ref.number, id: asset.id, ...(commentId ? { comment: commentId } : {}),
+    })}`, document.baseURI).href;
 
     const isOpen = (task) => task.state === 'open';
     const isActive = (task) => task.state === 'open' && task.status !== 'idea';
@@ -348,6 +357,15 @@ window.__ModuleLoader__.load({
       }
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw Object.assign(new Error(payload.error || `HTTP ${response.status}`), { status: response.status });
+      return payload;
+    }
+
+    async function uploadFile(ref, file, name) {
+      const response = await fetch(new URL(`${API}/asset?${new URLSearchParams({ projectId: ref.projectId, number: ref.number, name })}`, document.baseURI), {
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Todo-Hub-Upload': '1' }, body: file,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       return payload;
     }
 
@@ -612,6 +630,7 @@ window.__ModuleLoader__.load({
       more: 'M5 12h.01M12 12h.01M19 12h.01', menu: 'M4 7h16M4 12h16M4 17h16', steps: 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
       copy: 'M9 9h11v11H9zM5 15H4V4h11v1', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', grip: 'M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01',
       refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5', left: 'M15 6l-6 6 6 6',
+      clip: 'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L14.5 7',
       bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
       repeat: 'M17 4l3 3-3 3M20 7H7a3 3 0 0 0-3 3v1M7 20l-3-3 3-3M4 17h13a3 3 0 0 0 3-3v-1',
     };
@@ -755,6 +774,17 @@ window.__ModuleLoader__.load({
 .th-code{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--faint);margin:8px 0}
 .th-code pre{margin:0;padding:10px 44px 10px 12px;white-space:pre-wrap;font:inherit;font-size:13px}
 .th .th-code .th-ib{position:absolute;right:4px;top:4px}
+.th-files{display:flex;flex-direction:column;gap:8px}
+.th-file{border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--faint)}
+.th .th-file .th-preview{display:block;width:100%;cursor:zoom-in}
+.th-preview img{display:block;width:100%;max-height:260px;object-fit:contain}
+.th-file-line{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;font-size:12.5px}
+.th-file-line .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-file-line small{color:var(--dim);white-space:nowrap}
+.th-file-missing{padding:14px 10px;font-size:12px;color:var(--dim)}
+.th-detail.dropping::after{content:attr(data-drop);position:absolute;inset:8px;z-index:30;display:flex;align-items:center;justify-content:center;border:2px dashed var(--brand);border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);font-weight:600;pointer-events:none}
+.th .th-zoom{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,#000 82%,transparent);cursor:zoom-out}
+.th-zoom img{max-width:100%;max-height:100%;object-fit:contain}
 .th-note{display:flex;gap:10px;padding:7px 0;font-size:13px}
 .th-note>div{min-width:0;white-space:pre-wrap}
 .th-note small{color:var(--dim);display:block}
@@ -1462,6 +1492,57 @@ window.__ModuleLoader__.load({
         });
       }
 
+      async function download(url, name) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `HTTP ${response.status}`);
+          const href = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a');
+          link.href = href;
+          link.download = name;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(href), 10_000);
+        } catch (error) {
+          store.toast(t('downloadFailed', { reason: error.message }), { tone: 'error' });
+        }
+      }
+
+      /** 附件清单；onRemove 省略时只读。 */
+      function Files({ assets, task, commentId, onZoom, onRemove, disabled }) {
+        const [broken, setBroken] = useState({});
+        if (!assets?.length) return null;
+        return h('div', { className: 'th-files' }, assets.map((asset) => {
+          const url = assetUrl(task, asset, commentId);
+          return h('div', { key: asset.id, className: 'th-file' },
+            !IMAGE_NAME.test(asset.name) ? null : broken[asset.id] ? h('div', { className: 'th-file-missing' }, t('imageFailed'))
+              : h('button', { type: 'button', className: 'th-preview', 'aria-label': t('viewImage', { name: asset.name }), onClick: () => onZoom({ url, name: asset.name }) },
+                h('img', { src: url, alt: asset.name, loading: 'lazy', onError: () => setBroken((b) => ({ ...b, [asset.id]: true })) })),
+            h('div', { className: 'th-file-line' }, icon('clip', 13), h('span', { className: 'name', title: asset.name }, asset.name),
+              h('small', null, fileSize(asset.size)),
+              h('button', { type: 'button', className: 'th-btn small', onClick: () => download(url, asset.name) }, t('download')),
+              onRemove ? h(ConfirmButton, { label: t('remove'), disabled, onConfirm: () => onRemove(asset) }) : null));
+        }));
+      }
+
+      function Zoom({ image, onClose }) {
+        const node = useRef(null);
+        useEffect(() => {
+          const before = document.activeElement;
+          node.current?.focus();
+          return () => before?.focus?.();
+        }, []);
+        return h('div', {
+          ref: node, className: 'th-zoom', role: 'dialog', 'aria-label': image.name, tabIndex: -1, onClick: onClose,
+          onKeyDown: (e) => {
+            // Esc 只关大图，不能顺带关掉详情。
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+          },
+        }, h('img', { src: image.url, alt: image.name }));
+      }
+
       function Detail({ task, state, onClose, autoFocus }) {
         const menu = useContext(MenuContext);
         const [detail, setDetail] = useState(null);
@@ -1536,6 +1617,37 @@ window.__ModuleLoader__.load({
           if (result.error) setChecks(({ [item.index]: _, ...rest }) => rest);
           setAttempt((n) => n + 1);
         };
+        const [zoom, setZoom] = useState(null);
+        const [sending, setSending] = useState(null);
+        const [dropping, setDropping] = useState(false);
+        const picker = useRef(null);
+        const sendQueue = useRef(Promise.resolve());
+        /** 一个个传；关掉详情后仍会传完，失败用提示告知。 */
+        const addFiles = (files) => {
+          for (const file of files) {
+            sendQueue.current = sendQueue.current.then(async () => {
+              // 粘贴的截图一律叫 image.png，换个能区分的名字。
+              const name = file.name === 'image.png' || !file.name
+                ? `${t('screenshot')} ${new Date().toLocaleString('sv').replaceAll(':', '')}.png` : file.name;
+              if (file.size > UPLOAD_LIMIT) return store.toast(t('tooBig', { name }), { tone: 'error' });
+              setSending(name);
+              try {
+                await uploadFile(ref(task), file, name);
+              } catch (error) {
+                store.toast(t('uploadFailed', { name, reason: error.message }), { tone: 'error' });
+              }
+              setSending(null);
+              setAttempt((n) => n + 1);
+              await store.load(true);
+              return undefined;
+            });
+          }
+        };
+        const removeFile = async (asset) => {
+          await store.act(task.key, { ...ref(task), action: 'removeAsset', assetId: asset.id });
+          setAttempt((n) => n + 1);
+        };
+        const hasFiles = (e) => canWrite && [...e.dataTransfer.types].includes('Files');
         const addNote = async () => {
           const result = await store.act(task.key, { ...ref(task), action: 'note', text: note });
           if (result.error) return;
@@ -1550,9 +1662,24 @@ window.__ModuleLoader__.load({
         const statusText = t(`st_${task.status || 'ready'}`);
 
         return h('aside', {
-          className: 'th-detail', 'aria-label': task.title, ref: panel, tabIndex: -1,
+          className: `th-detail${dropping ? ' dropping' : ''}`, 'aria-label': task.title, ref: panel, tabIndex: -1, 'data-drop': t('dropNow'),
           style: state.detailWidth ? { '--detail-w': `${state.detailWidth}px` } : undefined,
+          onDragOver: (e) => { if (hasFiles(e)) { e.preventDefault(); setDropping(true); } },
+          onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false); },
+          onDrop: (e) => {
+            if (!hasFiles(e)) return;
+            e.preventDefault();
+            setDropping(false);
+            addFiles([...e.dataTransfer.files]);
+          },
+          onPaste: (e) => {
+            const files = [...(e.clipboardData?.files ?? [])];
+            if (!files.length || !canWrite) return;
+            e.preventDefault();
+            addFiles(files);
+          },
         },
+          zoom ? h(Zoom, { image: zoom, onClose: () => setZoom(null) }) : null,
           h(DetailResizer, { panel }),
           h('div', { className: 'th-dhead' }, dot(project?.color), h('span', null, `${project?.name} · #${task.number}`), h('span', { className: 'th-spacer' }),
             task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
@@ -1618,10 +1745,20 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'th-actions' },
                     h('button', { type: 'button', className: 'th-btn primary small', disabled: locked, onClick: saveBody }, t('save')),
                     h('button', { type: 'button', className: 'th-btn small', onClick: () => { setBody(null); setClash(false); } }, t('cancel')))),
+              h('div', { className: 'th-h' }, t('attachments')),
+              h(Files, { assets: detail.assets, task, onZoom: setZoom, onRemove: canWrite ? removeFile : null, disabled: locked }),
+              h('input', {
+                ref: picker, type: 'file', multiple: true, hidden: true,
+                onChange: (e) => { addFiles([...e.target.files]); e.target.value = ''; },
+              }),
+              h('div', { className: 'th-actions' },
+                h('button', { type: 'button', className: 'th-btn small', disabled: !canWrite, onClick: () => picker.current.click() }, icon('clip', 13), t('addFile')),
+                h('span', { className: 'th-meta', role: 'status' }, sending ? t('uploading', { name: sending }) : t('dropHint'))),
               h('div', { className: 'th-h' }, t('notes')),
               detail.comments.map((c, key) => h('div', { key, className: 'th-note' },
                 h('span', { className: 'th-avatar', 'aria-hidden': true }, c.roll ? icon('repeat', 12) : c.ai ? 'AI' : (c.author[0] || '?').toUpperCase()),
-                h('div', null, h('small', null, `${c.report ? t('aiResult') : c.roll ? t('rollRecord') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body))),
+                h('div', null, h('small', null, `${c.report ? t('aiResult') : c.roll ? t('rollRecord') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body,
+                  h(Files, { assets: c.assets, task, commentId: c.id, onZoom: setZoom })))),
               h('textarea', {
                 className: 'th-ta', rows: 2, placeholder: t('addNote'), 'aria-label': t('addNote'),
                 value: note, disabled: !canWrite, onChange: (e) => setNote(e.target.value),

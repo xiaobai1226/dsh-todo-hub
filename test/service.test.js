@@ -394,3 +394,65 @@ test('AI 工具能设和取消提醒', async () => {
   const number = Number(/#(\d+)/.exec(created)[1]);
   assert.doesNotMatch(await run({ action: 'edit', number, remind: 'none' }), /提醒/);
 });
+
+async function fileRequest({ method = 'GET', query, body, owner = true, header = true }) {
+  const req = Readable.from(body ? [body] : []);
+  Object.assign(req, { method, url: `${API_PREFIX}/asset?${new URLSearchParams(query)}`, headers: header ? { 'x-todo-hub-upload': '1' } : {} });
+  const res = {
+    headersSent: false,
+    writeHead(status, headers) { this.status = status; this.headers = headers; },
+    end(data) { this.data = data; },
+  };
+  await createHandler({ service })(req, res, { principal: { kind: owner ? 'owner' : 'guest' } });
+  res.json = () => JSON.parse(res.data);
+  return res;
+}
+
+test('附件：上传、读取、删除；图片直接显示，其他强制下载', async () => {
+  const { app } = await configure();
+  const query = { projectId: app, number: '1' };
+  const put = (name, body, extra) => fileRequest({ method: 'POST', query: { ...query, name }, body, ...extra });
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+  assert.equal((await put('截图.png', png, { owner: false })).status, 403);
+  assert.equal((await put('截图.png', png, { header: false })).status, 400);
+  assert.equal(fake.files.size, 0);
+  const uploaded = await put('截图 (1).png', png);
+  assert.equal(uploaded.status, 200);
+  const { asset } = uploaded.json();
+  await put('../脚本.svg', Buffer.from('<svg onload="x()"/>'));
+  const detail = await service.detail(app, 1);
+  assert.deepEqual(detail.assets.map((a) => [a.name, a.size]), [['截图 (1).png', 7], ['..脚本.svg', 19]]);
+
+  const shown = await fileRequest({ query: { ...query, id: String(asset.id) } });
+  assert.equal(shown.status, 200);
+  assert.deepEqual(shown.data, png);
+  assert.equal(shown.headers['Content-Type'], 'image/png');
+  assert.match(shown.headers['Content-Disposition'], /^inline; filename\*=UTF-8''%E6%88%AA%E5%9B%BE%20%281%29\.png$/);
+  assert.equal(shown.headers['X-Content-Type-Options'], 'nosniff');
+  assert.match(shown.headers['Content-Security-Policy'], /sandbox/);
+  const svg = await fileRequest({ query: { ...query, id: String(detail.assets[1].id) } });
+  assert.equal(svg.headers['Content-Type'], 'application/octet-stream');
+  assert.match(svg.headers['Content-Disposition'], /^attachment/);
+  assert.equal((await fileRequest({ query: { ...query, id: String(asset.id) }, owner: false })).status, 403);
+  assert.equal((await fileRequest({ query: { ...query, number: '2', id: String(asset.id) } })).status, 422, '别的待办读不到');
+
+  const [read] = createTools(service, () => folder);
+  assert.match((await read.execute({ view: 'task', number: 1 }, {})).text, /附件：截图 \(1\)\.png（1 KB）/);
+
+  await service.act({ projectId: app, number: 1, action: 'removeAsset', assetId: asset.id });
+  assert.deepEqual((await service.detail(app, 1)).assets.map((a) => a.name), ['..脚本.svg']);
+});
+
+test('附件：不支持的类型、HEIC、超限、跳转和空文件都说清原因', async () => {
+  const { app } = await configure();
+  const up = (name, data) => service.upload({ projectId: app, number: 1, name, data });
+  await assert.rejects(up('病毒.exe', Buffer.from('x')), /不接受这个文件/);
+  await assert.rejects(up('照片.HEIC', Buffer.from('x')), /转成 JPG/);
+  await assert.rejects(up('大.zip', Buffer.alloc(50 * 1024 * 1024 + 1)), /50 MB/);
+  await assert.rejects(up('空.txt', Buffer.alloc(0)), /空的/);
+  await assert.rejects(up('//', Buffer.from('x')), /文件名/);
+  const { asset } = await up('a.txt', Buffer.from('hi'));
+  fake.redirect = true;
+  await assert.rejects(service.readAsset({ projectId: app, number: 1, assetId: asset.id }), /跳转/);
+});

@@ -1,6 +1,9 @@
 // 内存版 Gitea：自动测试和页面验收用。
 // 单独运行：node test/fake-gitea.js --serve [端口]
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
+
+const ALLOWED = /\.(png|jpe?g|gif|webp|svg|pdf|txt|md|zip|mp4|mov|json|csv|log)$/i;
 
 export async function startFakeGitea({ token = 'test-token', port = 0, maxPage = 50 } = {}) {
   const repos = new Map();
@@ -9,6 +12,7 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
   let tick = Date.parse('2026-12-01T00:00:00Z');
   const stamp = () => new Date((tick += 1000)).toISOString().replace('.000Z', 'Z');
 
+  state.files = new Map(); // uuid → 内容
   state.addRepo = (name, { isPrivate = true, issues = true } = {}) => {
     const repo = { full_name: name, private: isPrivate, labels: [], issues: new Map(), comments: new Map(), milestones: new Map(), next: 1 };
     repos.set(name.toLowerCase(), repo);
@@ -18,6 +22,8 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
   const labelsOf = (repo, ids) => repo.labels.filter((l) => ids.includes(l.id));
 
   function handle(method, path, query, body) {
+    const download = /^\/attachments\/([0-9a-f-]+)$/.exec(path);
+    if (download) return state.files.has(download[1]) ? [200, state.files.get(download[1])] : [404, { message: 'not found' }];
     if (path === '/version') return [200, { version: '28.3.0' }];
     if (path === '/user') return [200, { login: 'tester' }];
     if (path === '/repos/search') {
@@ -41,7 +47,31 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
       repo.labels.push(label);
       return [201, label];
     }
-    let m = /^\/labels\/(\d+)$/.exec(rest);
+    let m = /^\/issues\/(comments\/)?(\d+)\/assets(?:\/(\d+))?$/.exec(rest);
+    if (m) {
+      const owner = m[1]
+        ? [...repo.comments.values()].flat().find((c) => c.id === Number(m[2]))
+        : repo.issues.get(Number(m[2]));
+      if (!owner) return [404, { message: 'not found' }];
+      owner.assets ??= [];
+      if (m[3]) {
+        const asset = owner.assets.find((a) => a.id === Number(m[3]));
+        if (!asset) return [404, { message: 'not found' }];
+        if (method !== 'DELETE') return [200, asset];
+        owner.assets.splice(owner.assets.indexOf(asset), 1);
+        state.files.delete(asset.uuid);
+        return [204, null];
+      }
+      if (method === 'GET') return [200, owner.assets];
+      const file = body.get('attachment');
+      const name = query.get('name') ?? file.name;
+      if (!ALLOWED.test(name)) return [422, { message: 'file type is not allowed' }];
+      const asset = { id: ++id, uuid: randomUUID(), name, size: file.size, created_at: stamp(), browser_download_url: 'http://elsewhere.invalid/never-used' };
+      owner.assets.push(asset);
+      state.files.set(asset.uuid, file.data);
+      return [201, asset];
+    }
+    m = /^\/labels\/(\d+)$/.exec(rest);
     if (m) {
       const label = repo.labels.find((l) => l.id === Number(m[1]));
       Object.assign(label, body);
@@ -119,8 +149,9 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
     for await (const chunk of req) chunks.push(chunk);
     const url = new URL(req.url, 'http://fake');
     const reply = (status, data, headers = {}) => {
-      res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
-      res.end(JSON.stringify(data));
+      const binary = Buffer.isBuffer(data);
+      res.writeHead(status, { 'Content-Type': binary ? 'application/octet-stream' : 'application/json', ...headers });
+      res.end(binary ? data : JSON.stringify(data));
     };
     if (state.redirect) return reply(302, {}, { Location: 'http://elsewhere.invalid/' });
     if (req.headers.authorization !== `token ${state.token}`) return reply(401, { message: 'invalid token' });
@@ -130,8 +161,16 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
       state.writes.push(`${req.method} ${path}`);
     }
     if (state.fail?.test(`${req.method} ${path}`)) return reply(500, { message: 'boom' });
-    const [status, data, headers] = handle(req.method, path, url.searchParams,
-      chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {});
+    const raw = Buffer.concat(chunks);
+    const type = req.headers['content-type'] ?? '';
+    let body = {};
+    if (type.startsWith('multipart/')) {
+      const form = await new Response(raw, { headers: { 'content-type': type } }).formData();
+      const file = form.get('attachment');
+      const data = Buffer.from(await file.arrayBuffer());
+      body = new Map([['attachment', { name: file.name, size: data.length, data }]]);
+    } else if (raw.length) body = JSON.parse(raw.toString('utf8'));
+    const [status, data, headers] = handle(req.method, path, url.searchParams, body);
     return reply(status, data, headers);
   });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
