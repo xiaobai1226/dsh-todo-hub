@@ -456,3 +456,12 @@ test('附件：不支持的类型、HEIC、超限、跳转和空文件都说清�
   fake.redirect = true;
   await assert.rejects(service.readAsset({ projectId: app, number: 1, assetId: asset.id }), /跳转/);
 });
+
+test('批量完成里的重复待办：返回下次日期，可撤销', async () => {
+  const { ref, issue } = await monthly();
+  const before = issue().body;
+  const result = await service.batch({ items: [ref, { projectId: ref.projectId, number: 1 }], op: { done: true } });
+  assert.deepEqual([result.ok, result.rolled.length, result.rolled[0].to], [2, 1, '2027-02-01']);
+  await service.act({ ...ref, action: 'undoRoll', token: result.rolled[0].undo });
+  assert.equal(issue().body, before);
+});

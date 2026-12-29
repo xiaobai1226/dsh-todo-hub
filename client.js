@@ -13,6 +13,8 @@ window.__ModuleLoader__.load({
     const INBOX = 'inbox';
     const UPLOAD_LIMIT = 50 * 1024 * 1024;
     const IMAGE_NAME = /\.(png|jpe?g|gif|webp)$/i;
+    // 重复待办的撤销提示多留一会儿，撤销是找回步骤勾选的唯一办法。
+    const UNDO_TOAST = 20_000;
     const REMIND_TICK = 30_000;
     const REMIND_REFRESH = 300_000;
     // DSH 没开时错过的提醒，只补这么久以内的。
@@ -80,7 +82,7 @@ window.__ModuleLoader__.load({
       removeNote: '移除项目只是从待办里拿掉，不会动仓库。停用后不显示，配置保留。', change: '更换', choose: '选择', noInbox: '还没有设置收件箱',
       preferences: '偏好', timeZone: '时区', followSystem: '跟随系统（{zone}）', zoneHelp: '决定「今天」和「逾期」怎么算。',
       configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
-      repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」，下次 {date}', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
+      repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」这一次，下次 {date}', rolledSteps: '已完成「{title}」这一次，步骤已清空，下次 {date}', batchRolled: '已完成 {n} 条，其中 {r} 条重复待办排到了下一次', undoRolled: '撤销重复项', repeatByWeek: '按所选星期重复', repeatByMonth: '按所选日期重复', clearDateAll: '清除日期（同时取消重复和提醒）', remindDenied: '系统通知被拒绝了。到「系统设置 → 通知 → DeepSeek Harness」里允许后再试。', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
       remind: '提醒', remindNone: '不提醒', remindTime: '其他时间', remindTitle: '待办提醒', remindMany: '{n} 条待办到时间了', remindSection: '提醒', remindHelp: '到点在这台电脑上弹系统通知。关掉窗口仍会提醒，退出 DSH 后不响，下次打开补发 24 小时内的。', remindTest: '发送测试通知', remindTestBody: '看到这条说明提醒可以正常弹出。点一下应该回到待办页面。', remindSent: '已发送。没看到弹窗的话，到「系统设置 → 通知 → DeepSeek Harness」里允许通知。', remindUnavailable: '这个页面弹不了系统通知，请在 DSH 桌面应用里使用。',
       attachments: '附件', addFile: '添加图片或文件', dropHint: '也可以拖进来，或直接粘贴截图', dropNow: '松手上传', uploading: '正在上传 {name}…', tooBig: '{name} 超过 50 MB，没有上传', uploadFailed: '{name} 没传上去：{reason}', download: '下载', downloadFailed: '下载失败：{reason}', removeFile: '删除 {name}', viewImage: '查看大图 {name}', imageFailed: '图片读不出来，可以在 Gitea 里打开', screenshot: '截图',
       every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
@@ -139,7 +141,7 @@ window.__ModuleLoader__.load({
       removeNote: 'Removing a project only takes it off this list; the repository is untouched. Disabled projects are hidden.', change: 'Change', choose: 'Choose', noInbox: 'No inbox yet',
       preferences: 'Preferences', timeZone: 'Time zone', followSystem: 'System ({zone})', zoneHelp: 'Decides what counts as today and overdue.',
       configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
-      repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed “{title}”, next {date}', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
+      repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed this “{title}”, next {date}', rolledSteps: 'Completed this “{title}”, steps unticked, next {date}', batchRolled: '{n} completed, {r} repeating ones moved to the next date', undoRolled: 'Undo repeats', repeatByWeek: 'Repeat on these weekdays', repeatByMonth: 'Repeat on these days', clearDateAll: 'Clear date (also removes repeat and reminder)', remindDenied: 'Notifications are blocked. Allow them under System Settings → Notifications → DeepSeek Harness.', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
       remind: 'Reminder', remindNone: 'No reminder', remindTime: 'Other time', remindTitle: 'To-do reminder', remindMany: '{n} to-dos are due', remindSection: 'Reminders', remindHelp: 'Shows a system notification on this computer. Closing the window keeps reminders; quitting DSH stops them, and those missed in the last 24 hours are shown on the next start.', remindTest: 'Send a test notification', remindTestBody: 'Reminders work if you can see this. Clicking it should open the To-do page.', remindSent: 'Sent. If nothing appeared, allow notifications under System Settings → Notifications → DeepSeek Harness.', remindUnavailable: 'This page cannot show system notifications. Use the DSH desktop app.',
       attachments: 'Attachments', addFile: 'Add images or files', dropHint: 'You can also drop files here or paste a screenshot', dropNow: 'Drop to upload', uploading: 'Uploading {name}…', tooBig: '{name} is over 50 MB and was not uploaded', uploadFailed: '{name} was not uploaded: {reason}', download: 'Download', downloadFailed: 'Download failed: {reason}', removeFile: 'Delete {name}', viewImage: 'View {name}', imageFailed: 'Cannot show this image. Open it in Gitea.', screenshot: 'Screenshot',
       every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
@@ -430,7 +432,7 @@ window.__ModuleLoader__.load({
       function toast(message, options = {}) {
         clearTimeout(toastTimer);
         set({ toast: { message, ...options } });
-        if (options.tone !== 'error') toastTimer = setTimeout(() => set({ toast: null }), 5000);
+        if (options.tone !== 'error') toastTimer = setTimeout(() => set({ toast: null }), options.duration ?? 5000);
       }
 
       function patchTask(task) {
@@ -511,11 +513,27 @@ window.__ModuleLoader__.load({
           if (state.pending.batch) return;
           setPending('batch', { action: 'batch' });
           try {
-            const { ok, failed } = await api('/batch', { items, op });
+            const { ok, failed, rolled = [] } = await api('/batch', { items, op });
             await load(true);
             if (failed.length) {
               const names = failed.map((f) => `${titles.get(`${f.projectId}#${f.number}`) || `#${f.number}`}（${f.message}）`);
               toast(t('batchFail', { n: failed.length, titles: names.join('；') }), { tone: 'error' });
+            } else if (rolled.length) {
+              const undoable = rolled.filter((r) => r.undo);
+              toast(t('batchRolled', { n: ok, r: rolled.length }), {
+                duration: UNDO_TOAST,
+                actionLabel: undoable.length ? t('undoRolled') : undefined,
+                action: undoable.length ? async () => {
+                  set({ toast: null });
+                  try {
+                    for (const r of undoable) await api('/action', { action: 'undoRoll', projectId: r.projectId, number: r.number, token: r.undo });
+                    toast(t('undone'));
+                  } catch (error) {
+                    toast(t('failed', { reason: error.message }), { tone: 'error' });
+                  }
+                  await load(true);
+                } : undefined,
+              });
             } else toast(t('batchOk', { n: ok }));
           } catch (error) {
             toast(t('failed', { reason: error.message }), { tone: 'error' });
@@ -607,11 +625,12 @@ window.__ModuleLoader__.load({
           void check();
           return () => clearInterval(timer);
         },
-        /** 返回是否发出去了。 */
+        /** 返回说明结果的文案键。 */
         test() {
-          if (!available()) return false;
+          if (window.Notification?.permission === 'denied') return 'remindDenied';
+          if (!available()) return 'remindUnavailable';
           show(t('remindTitle'), t('remindTestBody'), { view: 'today' });
-          return true;
+          return 'remindSent';
         },
       };
     }
@@ -968,14 +987,14 @@ window.__ModuleLoader__.load({
       }
 
       /** 星期或日期多选，点确定才提交。 */
-      function DaysField({ options, value, onSubmit }) {
+      function DaysField({ options, value, submitLabel, onSubmit }) {
         const [picked, setPicked] = useState(value);
         const flip = (day) => setPicked((list) => (list.includes(day) ? list.filter((d) => d !== day) : [...list, day].sort((a, b) => a - b)));
         return h(Fragment, null,
           h('div', { className: 'th-days' }, options.map(([day, label]) => h('button', {
             key: day, type: 'button', 'aria-pressed': picked.includes(day), onClick: () => flip(day),
           }, label))),
-          h('button', { type: 'button', className: 'th-days-ok', disabled: !picked.length, onClick: () => onSubmit(picked) }, t('confirm')));
+          h('button', { type: 'button', className: 'th-days-ok', disabled: !picked.length, onClick: () => onSubmit(picked) }, submitLabel));
       }
 
       /** 整个面板同时只开一个菜单，按触发元素定位在面板内。 */
@@ -1045,32 +1064,38 @@ window.__ModuleLoader__.load({
         return { open, close, element, isOpen: !!menu };
       }
 
-      const dateMenu = (value, today, onSelect) => {
+      const dateMenu = (value, today, onSelect, hasRules) => {
         const monday = addDays(mondayOf(today), 7);
         const option = (label, date) => ({ label, hint: longDate(date), checked: value === date, onSelect: () => onSelect(date) });
         const items = [option(t('today'), today), option(t('tomorrow'), addDays(today, 1)), option(t('nextMonday'), monday)];
-        if (value) items.push({ label: t('clearDate'), onSelect: () => onSelect(null) });
+        if (value) items.push({ label: t(hasRules ? 'clearDateAll' : 'clearDate'), onSelect: () => onSelect(null) });
         return { title: t('date'), groups: [{ items, date: { value, onSelect } }] };
       };
       const weekdayNames = () => t('weekdays').split(',');
       const repeatLabel = (repeat) => repeatText(repeat, t, weekdayNames());
       /** 页面只设间隔 1；「每 3 个月」这类由 AI 工具设置。 */
-      const repeatMenu = (task, onSelect) => {
+      const repeatMenu = (task, onSelect, onSkip) => {
         const current = task.repeat;
         const picked = (unit) => current?.every === 1 && current.unit === unit;
-        const option = (unit) => ({ label: t(`every_${unit}`), checked: picked(unit) && (current.days?.length ?? 1) === 1, onSelect: () => onSelect({ unit }) });
+        // 已经是这个单位时再点一次什么都不改，避免把多选的日子丢掉。
+        const option = (unit) => ({ label: t(`every_${unit}`), checked: picked(unit), onSelect: () => { if (!picked(unit)) onSelect({ unit }); } });
         const weekdays = weekdayNames();
-        const days = (unit, title, options, fallback) => ({
+        // 只带出已经设好的日子；预先勾上当天，容易在不知情时多出一天。
+        const days = (unit, title, submitLabel, options) => ({
           title,
           items: [],
-          days: { options, value: current?.unit === unit && current.days ? current.days : [fallback], onSelect: (value) => onSelect({ unit, every: current?.unit === unit ? current.every : 1, days: value }) },
+          days: { options, submitLabel, value: current?.unit === unit && current.days ? current.days : [], onSelect: (value) => onSelect({ unit, every: current?.unit === unit ? current.every : 1, days: value }) },
         });
         return {
           title: t('repeat'),
           groups: [
-            { items: [{ label: t('repeatNone'), checked: !current, onSelect: () => onSelect(null) }, ...['day', 'week', 'month', 'year'].map(option)] },
-            days('week', t('pickWeekdays'), [1, 2, 3, 4, 5, 6, 7].map((d) => [d, weekdays[d % 7]]), ((weekdayOf(task.due) + 6) % 7) + 1),
-            days('month', t('pickMonthDays'), Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), Number(task.due.slice(8, 10))),
+            { items: [
+              ...current ? [{ label: t('skipOnce'), onSelect: onSkip }] : [],
+              { label: t('repeatNone'), checked: !current, onSelect: () => onSelect(null) },
+              ...['day', 'week', 'month', 'year'].map(option),
+            ] },
+            days('week', t('pickWeekdays'), t('repeatByWeek'), [1, 2, 3, 4, 5, 6, 7].map((d) => [d, weekdays[d % 7]])),
+            days('month', t('pickMonthDays'), t('repeatByMonth'), Array.from({ length: 31 }, (_, i) => [i + 1, i + 1])),
           ],
         };
       };
@@ -1115,9 +1140,11 @@ window.__ModuleLoader__.load({
       /** 重复待办滚到下一次后的提示。 */
       function rolled(task, roll) {
         const date = shortDate(roll.to);
-        const message = t(roll.skipped ? 'skipped' : 'rolled', { title: task.title, date });
+        const key = roll.skipped ? 'skipped' : task.checklist.total ? 'rolledSteps' : 'rolled';
+        const message = t(key, { title: task.title, date });
         store.toast(roll.warning ? `${message}（${roll.warning}）` : message, {
           tone: roll.warning ? 'warn' : undefined,
+          duration: UNDO_TOAST,
           actionLabel: roll.undo ? t('undo') : undefined,
           action: roll.undo ? async () => {
             store.dismiss();
@@ -1234,7 +1261,7 @@ window.__ModuleLoader__.load({
         picking || !isOpen(task) ? null : h('div', { className: 'th-acts', onClick: (e) => e.stopPropagation() },
           h('button', {
             type: 'button', className: 'th-ib', disabled: !canWrite, title: t('changeDate'), 'aria-label': `${t('changeDate')}：${task.title}`,
-            onClick: (e) => menu(e.currentTarget, dateMenu(task.due, state.data.today, (due_) => change(task, { due: due_ }))),
+            onClick: (e) => menu(e.currentTarget, dateMenu(task.due, state.data.today, (due_) => change(task, { due: due_ }), !!(task.repeat || task.remind))),
           }, icon('cal', 14)),
           h('button', {
             type: 'button', className: 'th-ib', title: t('askAi'), 'aria-label': `${t('askAi')}：${task.title}`,
@@ -1534,6 +1561,8 @@ window.__ModuleLoader__.load({
         return h('div', {
           ref: node, className: 'th-zoom', role: 'dialog', 'aria-label': image.name, tabIndex: -1, onClick: onClose,
           onKeyDown: (e) => {
+            // 大图里没有别的可操作项，Tab 不能走到后面的详情。
+            if (e.key === 'Tab') e.preventDefault();
             // Esc 只关大图，不能顺带关掉详情。
             if (e.key !== 'Escape') return;
             e.preventDefault();
@@ -1718,10 +1747,10 @@ window.__ModuleLoader__.load({
             h('dl', { className: 'th-props' },
               prop(t('status'), pickProp(statusText, () => choiceMenu(t('status'), STATUS_OPTIONS(), task.status || 'ready', (status) => change(current, { status })), { disabled: !open })),
               prop(t('due'), pickProp(task.due ? (due.tone === 'red' && open ? t('overdueMark', { date: due.text }) : due.text) : t('addDate'),
-                () => dateMenu(task.due, state.data.today, (value) => change(current, { due: value })),
+                () => dateMenu(task.due, state.data.today, (value) => change(current, { due: value }), !!(task.repeat || task.remind)),
                 { icon: 'cal', tone: due.tone === 'red' && open ? 'red' : '' })),
               prop(t('repeat'), pickProp(task.repeat ? repeatLabel(task.repeat) : task.due ? t('repeatNone') : t('repeatNeedDate'),
-                () => repeatMenu(task, (repeat) => change(current, { repeat })), { icon: 'repeat', disabled: !open || !task.due })),
+                () => repeatMenu(task, (repeat) => change(current, { repeat }), () => skipOnce(current)), { icon: 'repeat', disabled: !open || !task.due })),
               prop(t('remind'), pickProp(task.remind ?? (task.due ? t('remindNone') : t('repeatNeedDate')),
                 () => remindMenu(task.remind, (remind) => change(current, { remind })), { icon: 'bell', disabled: !open || !task.due })),
               prop(t('priority'), pickProp(task.priority || t('none'),
@@ -2569,7 +2598,7 @@ window.__ModuleLoader__.load({
           h('p', { className: 'th-help' }, t('remindHelp')),
           h('div', { className: 'th-actions' }, h('button', {
             type: 'button', className: 'th-btn small',
-            onClick: () => store.toast(t(reminder.test() ? 'remindSent' : 'remindUnavailable')),
+            onClick: () => store.toast(t(reminder.test())),
           }, icon('bell', 13), t('remindTest'))),
 
           heading(t('preferences')),

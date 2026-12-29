@@ -155,6 +155,7 @@ test('提醒：登记到的才弹，只弹一次，点击打开那一条', async
   shown[0].onclick();
   assert.deepEqual(focused, ['window', 'todo-hub']);
   assert.deepEqual(state.focus, { key: 'p#1' });
+  assert.equal(reminder.test(), 'remindSent');
   window.Notification.permission = 'denied';
-  assert.equal(reminder.test(), false);
+  assert.equal(reminder.test(), 'remindDenied');
 });
