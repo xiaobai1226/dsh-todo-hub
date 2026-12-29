@@ -6,11 +6,11 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
+const { dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
-  assert.deepEqual(plugin.inject, ['slots', 'locale', 'uiWorkspace']);
+  assert.deepEqual(plugin.inject, ['slots', 'locale', 'uiWorkspace', 'layout']);
 });
 
 test('勾选序号与服务端一致：跳过代码块里的勾选框', () => {
@@ -106,4 +106,15 @@ test('重复规则说明与服务端一致', async () => {
   assert.equal(describeRepeat(cases[1]), repeatText(cases[1], zh, weekdays));
   assert.equal(repeatText({ every: 2, unit: 'week', days: [7] }, zh, weekdays), '每 2 周（周日）');
   assert.equal(repeatText(null, zh, weekdays), '不重复');
+});
+
+test('提醒：到点才弹，超过 24 小时、做完的和想法不弹', () => {
+  const now = Date.parse('2027-01-01T09:00:10+08:00');
+  const hour = 3_600_000;
+  const list = [
+    task(1, { remindAt: now - 10_000 }), task(2, { remindAt: now + 1000 }), task(3, { remindAt: now - 23 * hour }),
+    task(4, { remindAt: now - 25 * hour }), task(5, { remindAt: now - 1000, state: 'closed' }),
+    task(6, { remindAt: now - 1000, status: 'idea' }), task(7, { remindAt: null }),
+  ];
+  assert.deepEqual(dueReminders(list, now).map((t) => t.number), [1, 3]);
 });

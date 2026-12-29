@@ -15,13 +15,17 @@ let folder;
 let secrets;
 let service;
 let clock;
-const files = () => ({ settings: join(folder, 'settings.json'), cache: join(folder, 'overview.json'), layout: join(folder, 'layout.json') });
+const files = () => ({
+  settings: join(folder, 'settings.json'), cache: join(folder, 'overview.json'),
+  layout: join(folder, 'layout.json'), reminded: join(folder, 'reminded.json'),
+});
 
 function build(extra = {}) {
   return createService({
     settings: createSettings(files().settings),
     cacheFile: files().cache,
     layoutFile: files().layout,
+    remindedFile: files().reminded,
     now: () => Date.now() + clock,
     tokens: {
       get: async (id) => secrets.get(id) ?? null,
@@ -345,4 +349,48 @@ test('AI 工具能设重复、跳过和完成', async () => {
   assert.doesNotMatch(await run(read, { view: 'task', number }), /todo-hub:meta/);
   assert.doesNotMatch(await run(write, { action: 'edit', number, repeat: 'none' }), /每周/);
   await assert.rejects(run(write, { action: 'edit', number, every: 2 }), /repeat/);
+});
+
+test('提醒时刻按时区算，重复待办滚动后跟着走，清日期一起清掉', async () => {
+  const { app, ref, task } = await monthly();
+  const set = await service.act({ ...ref, action: 'update', changes: { remind: '09:00' } });
+  assert.equal(set.task.remind, '09:00');
+  assert.equal(set.task.remindAt, Date.parse('2027-01-01T09:00:00+08:00'));
+  const rolled = await service.act({ ...ref, action: 'done' });
+  assert.equal(rolled.task.remindAt, Date.parse('2027-02-01T09:00:00+08:00'));
+  assert.equal((await service.detail(app, task.number)).body, '- [ ] 神舟\n- [ ] 腾讯');
+  const off = await service.act({ ...ref, action: 'update', changes: { remind: null } });
+  assert.deepEqual([off.task.remind, off.task.remindAt, off.task.repeat?.unit], [null, null, 'month']);
+  await assert.rejects(service.act({ ...ref, action: 'update', changes: { remind: '9点' } }), /HH:MM/);
+  const cleared = await service.act({ ...ref, action: 'update', changes: { remind: '21:30' } });
+  assert.equal(cleared.task.remind, '21:30');
+  assert.equal((await service.act({ ...ref, action: 'update', changes: { due: null } })).task.remind, null);
+  await assert.rejects(service.act({ ...ref, action: 'update', changes: { remind: '09:00' } }), /先添加日期/);
+  await assert.rejects(service.act({ action: 'create', projectId: app, input: { title: '无日期', remind: '09:00' } }), /先添加日期/);
+});
+
+test('提醒只登记一次，重启后仍记得，过期记录会清掉', async () => {
+  const handler = () => createHandler({ service });
+  const post = async (items, owner = true) => request(handler(), { method: 'POST', url: `${API_PREFIX}/reminders/claim`, body: JSON.stringify({ items }), owner });
+  const at = Date.now();
+  const both = [{ key: 'p#1', at }, { key: 'p#2', at }];
+  assert.equal((await post(both, false)).status, 403);
+  const [a, b] = await Promise.all([post(both), post(both)]);
+  assert.deepEqual([...a.body.claimed, ...b.body.claimed].sort(), ['p#1', 'p#2']);
+  service = build();
+  assert.deepEqual((await post([...both, { key: 'p#1', at: at + 1 }])).body.claimed, ['p#1']);
+  clock = 49 * 3_600_000;
+  assert.deepEqual((await post([{ key: 'p#3', at: at + clock }])).body.claimed, ['p#3']);
+  assert.deepEqual(Object.keys(JSON.parse(await readFile(files().reminded, 'utf8'))), [`p#3@${at + clock}`]);
+  assert.equal((await post([{ key: 'p#1' }])).status, 400);
+});
+
+test('AI 工具能设和取消提醒', async () => {
+  await monthly();
+  const [, write] = createTools(service, () => folder);
+  const run = async (args) => (await write.execute(args, {})).text;
+  const created = await run({ action: 'create', title: '保号', due: '2027-01-01', repeat: 'month', remind: '09:00' });
+  assert.match(created, /每月 1 号 · 提醒 09:00/);
+  const number = Number(/#(\d+)/.exec(created)[1]);
+  assert.doesNotMatch(await run({ action: 'edit', number, remind: 'none' }), /提醒/);
 });

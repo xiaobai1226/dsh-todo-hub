@@ -17,6 +17,7 @@ export function apply(ctx) {
     settings: createSettings(join(folder, 'settings.json')),
     cacheFile: join(folder, 'overview.json'),
     layoutFile: join(folder, 'layout.json'),
+    remindedFile: join(folder, 'reminded.json'),
     // 令牌只放 DSH 凭据库。
     tokens: {
       get: async (id) => (await ctx.credentials.readRecord(key(id)))?.key ?? null,

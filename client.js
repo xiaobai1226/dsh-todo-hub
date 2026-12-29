@@ -11,6 +11,10 @@ window.__ModuleLoader__.load({
     const PAGE_POLL = 60_000;
     const BADGE_POLL = 300_000;
     const INBOX = 'inbox';
+    const REMIND_TICK = 30_000;
+    const REMIND_REFRESH = 300_000;
+    // DSH 没开时错过的提醒，只补这么久以内的。
+    const REMIND_WINDOW = 24 * 3_600_000;
     // 详情宽度范围；页面里还要给导航和清单留地方。样式里的数字与这里一致。
     const DETAIL_MIN = 400;
     const DETAIL_MAX = 960;
@@ -75,6 +79,7 @@ window.__ModuleLoader__.load({
       preferences: '偏好', timeZone: '时区', followSystem: '跟随系统（{zone}）', zoneHelp: '决定「今天」和「逾期」怎么算。',
       configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
       repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」，下次 {date}', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
+      remind: '提醒', remindNone: '不提醒', remindTime: '其他时间', remindTitle: '待办提醒', remindMany: '{n} 条待办到时间了', remindSection: '提醒', remindHelp: '到点在这台电脑上弹系统通知。关掉窗口仍会提醒，退出 DSH 后不响，下次打开补发 24 小时内的。', remindTest: '发送测试通知', remindTestBody: '看到这条说明提醒可以正常弹出。点一下应该回到待办页面。', remindSent: '已发送。没看到弹窗的话，到「系统设置 → 通知 → DeepSeek Harness」里允许通知。', remindUnavailable: '这个页面弹不了系统通知，请在 DSH 桌面应用里使用。',
       every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
       repeatOnWeek: '每周{days}', repeatOnMonth: '每月 {days} 号', repeatDays: '（{days}）', listSeparator: '、', pickWeekdays: '星期几（可多选）', pickMonthDays: '几号（可多选）', weekShort: '周{w}',
     };
@@ -132,6 +137,7 @@ window.__ModuleLoader__.load({
       preferences: 'Preferences', timeZone: 'Time zone', followSystem: 'System ({zone})', zoneHelp: 'Decides what counts as today and overdue.',
       configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
       repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed “{title}”, next {date}', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
+      remind: 'Reminder', remindNone: 'No reminder', remindTime: 'Other time', remindTitle: 'To-do reminder', remindMany: '{n} to-dos are due', remindSection: 'Reminders', remindHelp: 'Shows a system notification on this computer. Closing the window keeps reminders; quitting DSH stops them, and those missed in the last 24 hours are shown on the next start.', remindTest: 'Send a test notification', remindTestBody: 'Reminders work if you can see this. Clicking it should open the To-do page.', remindSent: 'Sent. If nothing appeared, allow notifications under System Settings → Notifications → DeepSeek Harness.', remindUnavailable: 'This page cannot show system notifications. Use the DSH desktop app.',
       every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
       repeatOnWeek: 'Weekly on {days}', repeatOnMonth: 'Monthly on {days}', repeatDays: ' ({days})', listSeparator: ', ', pickWeekdays: 'Weekdays', pickMonthDays: 'Days of the month', weekShort: '{w}',
     };
@@ -167,6 +173,10 @@ window.__ModuleLoader__.load({
       }
       return t(`everyN_${unit}`, { n: every }) + (list ? t('repeatDays', { days: list }) : '');
     };
+
+    /** 现在该弹的提醒：到点了、没超过补发时限、还没做完。 */
+    const dueReminders = (tasks, now) => tasks.filter((task) => task.state === 'open' && task.status !== 'idea'
+      && task.remindAt && task.remindAt <= now && now - task.remindAt < REMIND_WINDOW);
 
     const isOpen = (task) => task.state === 'open';
     const isActive = (task) => task.state === 'open' && task.status !== 'idea';
@@ -345,7 +355,7 @@ window.__ModuleLoader__.load({
       let state = {
         data: null, fetchedAt: null, stale: false, error: null, errorKind: null, loading: false,
         settings: null, settingsError: null, pending: {}, toast: null, onboarding: null,
-        detailWidth: null,
+        detailWidth: null, focus: null,
       };
       const listeners = new Set();
       let timer = null;
@@ -524,6 +534,70 @@ window.__ModuleLoader__.load({
       };
     }
 
+    // ---------------------------------------------------------------- 提醒
+    /** 系统通知只在桌面应用里发。 */
+    function createReminder(store, ctx, t) {
+      const handled = new Set();
+      const idOf = (task) => `${task.key}@${task.remindAt}`;
+      let busy = false;
+      const available = () => window.location?.protocol === 'dsh-app:'
+        && typeof window.Notification === 'function' && window.Notification.permission !== 'denied';
+
+      /** focus: { key } 打开那一条，{ view } 打开视图。 */
+      function show(title, body, focus) {
+        const notice = new window.Notification(title, { body });
+        notice.onclick = () => {
+          notice.close();
+          window.focus();
+          ctx.layout.selectPanel(PANEL);
+          store.set({ focus });
+        };
+      }
+
+      const waiting = () => dueReminders(store.getSnapshot().data?.tasks ?? [], Date.now()).filter((task) => !handled.has(idOf(task)));
+
+      async function check() {
+        if (busy || !available()) return;
+        busy = true;
+        try {
+          const { fetchedAt } = store.getSnapshot();
+          // 窗口隐藏时页面不轮询，这里自己保持数据新鲜。
+          if (!fetchedAt || Date.now() - fetchedAt > REMIND_REFRESH) await store.load(false);
+          if (!waiting().length) return;
+          // 弹之前按最新数据再看一遍，别处可能已经做完了。
+          await store.load(true);
+          const due = waiting();
+          if (!due.length) return;
+          const { claimed } = await api('/reminders/claim', { items: due.map((task) => ({ key: task.key, at: task.remindAt })) });
+          due.forEach((task) => handled.add(idOf(task)));
+          const mine = due.filter((task) => claimed.includes(task.key));
+          if (!mine.length) return;
+          const projects = store.getSnapshot().data.projects;
+          if (mine.length === 1) {
+            show(mine[0].title, `${t('remindTitle')} · ${projects.find((p) => p.id === mine[0].projectId)?.name ?? ''}`, { key: mine[0].key });
+          } else show(t('remindMany', { n: mine.length }), mine.map((task) => task.title).join('\n'), { view: 'today' });
+        } catch {
+          // 这次没成，下一轮再试。
+        } finally {
+          busy = false;
+        }
+      }
+
+      return {
+        start() {
+          const timer = setInterval(check, REMIND_TICK);
+          void check();
+          return () => clearInterval(timer);
+        },
+        /** 返回是否发出去了。 */
+        test() {
+          if (!available()) return false;
+          show(t('remindTitle'), t('remindTestBody'), { view: 'today' });
+          return true;
+        },
+      };
+    }
+
     // ---------------------------------------------------------------- 图标
     const ICONS = {
       board: 'M4 5.5h16v13H4zM8 10l1.5 1.5L12.5 8.5M15 10h2M8 15h9', inbox: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5',
@@ -538,6 +612,7 @@ window.__ModuleLoader__.load({
       more: 'M5 12h.01M12 12h.01M19 12h.01', menu: 'M4 7h16M4 12h16M4 17h16', steps: 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
       copy: 'M9 9h11v11H9zM5 15H4V4h11v1', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', grip: 'M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01',
       refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5', left: 'M15 6l-6 6 6 6',
+      bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
       repeat: 'M17 4l3 3-3 3M20 7H7a3 3 0 0 0-3 3v1M7 20l-3-3 3-3M4 17h13a3 3 0 0 0 3-3v-1',
     };
     const icon = (name, size = 16) => h('svg', {
@@ -796,7 +871,7 @@ window.__ModuleLoader__.load({
 `;
 
     // ---------------------------------------------------------------- 组件
-    function makeViews(store, ctx, t) {
+    function makeViews(store, ctx, t, reminder) {
       const useStore = () => useSyncExternalStore(store.subscribe, store.getSnapshot);
       const MenuContext = createContext(() => {});
 
@@ -844,6 +919,22 @@ window.__ModuleLoader__.load({
             },
           }),
           h('button', { type: 'button', disabled: !complete(draft) || draft === value, onClick: () => onSubmit(draft) }, t('confirm')));
+      }
+
+      function TimeField({ value, onSubmit }) {
+        const [draft, setDraft] = useState(value || '');
+        const ready = /^\d\d:\d\d$/.test(draft);
+        return h('div', { className: 'th-datefield' },
+          h('input', {
+            type: 'time', 'aria-label': t('remindTime'), value: draft, onChange: (e) => setDraft(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (ready) onSubmit(draft);
+              } else if (e.key.startsWith('Arrow')) e.stopPropagation();
+            },
+          }),
+          h('button', { type: 'button', disabled: !ready || draft === value, onClick: () => onSubmit(draft) }, t('confirm')));
       }
 
       /** 星期或日期多选，点确定才提交。 */
@@ -913,6 +1004,10 @@ window.__ModuleLoader__.load({
             value: group.date.value,
             onSubmit: (date) => { close(true); group.date.onSelect(date); },
           }) : null,
+          group.time ? h(TimeField, {
+            value: group.time.value,
+            onSubmit: (time) => { close(true); group.time.onSelect(time); },
+          }) : null,
           group.days ? h(DaysField, {
             ...group.days,
             onSubmit: (days) => { close(true); group.days.onSelect(days); },
@@ -949,6 +1044,14 @@ window.__ModuleLoader__.load({
           ],
         };
       };
+      const remindMenu = (value, onSelect) => ({
+        title: t('remind'),
+        groups: [{
+          items: [[null, t('remindNone')], ['09:00', '09:00'], ['12:00', '12:00'], ['18:00', '18:00'], ['21:00', '21:00']]
+            .map(([id, label]) => ({ label, checked: id === (value ?? null), onSelect: () => onSelect(id) })),
+          time: { value, onSelect },
+        }],
+      });
       const choiceMenu = (title, options, value, onSelect) => ({
         title,
         groups: [{ items: options.map(([id, label]) => ({ label, checked: id === value, onSelect: () => onSelect(id) })) }],
@@ -1070,6 +1173,7 @@ window.__ModuleLoader__.load({
           task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null,
           total ? h('span', null, icon('steps', 12), `${done}/${total}`) : null,
           task.repeat && isOpen(task) ? h('span', { title: repeatLabel(task.repeat) }, icon('repeat', 12), repeatLabel(task.repeat)) : null,
+          task.remind && isOpen(task) ? h('span', { title: t('remind') }, icon('bell', 12), task.remind) : null,
           task.by ? h('span', null, t(`by_${task.by}`)) : null);
       }
 
@@ -1484,6 +1588,8 @@ window.__ModuleLoader__.load({
                 { icon: 'cal', tone: due.tone === 'red' && open ? 'red' : '' })),
               prop(t('repeat'), pickProp(task.repeat ? repeatLabel(task.repeat) : task.due ? t('repeatNone') : t('repeatNeedDate'),
                 () => repeatMenu(task, (repeat) => change(current, { repeat })), { icon: 'repeat', disabled: !open || !task.due })),
+              prop(t('remind'), pickProp(task.remind ?? (task.due ? t('remindNone') : t('repeatNeedDate')),
+                () => remindMenu(task.remind, (remind) => change(current, { remind })), { icon: 'bell', disabled: !open || !task.due })),
               prop(t('priority'), pickProp(task.priority || t('none'),
                 () => choiceMenu(t('priority'), PRIORITY_OPTIONS(), task.priority, (p) => change(current, { priority: p || null })), { icon: 'flag' })),
               prop(t('plan'), pickProp(task.plan?.title || t('none'),
@@ -1692,6 +1798,17 @@ window.__ModuleLoader__.load({
         const [preset, setPreset] = useState(null);
         const quickRef = useRef(null);
         const searchRef = useRef(null);
+
+        useEffect(() => {
+          const { focus } = state;
+          if (!focus) return;
+          go(focus.view ?? view);
+          if (focus.key) {
+            focusDetail.current = true;
+            setSel(focus.key);
+          }
+          store.set({ focus: null });
+        }, [state.focus]);
 
         const project = data.projects.find((p) => p.id === view);
         const known = project || ['today', 'upcoming', 'all', 'idea', 'done', 'plans'].includes(view);
@@ -2304,6 +2421,13 @@ window.__ModuleLoader__.load({
             editing === INBOX ? h(ProjectForm, { inbox: true, project: inbox, settings, workspaces, onClose: () => setEditing(null) }) : null,
             inbox && needsPrepare(inbox) ? h(PreparePanel, { project: inbox }) : null),
 
+          heading(t('remindSection')),
+          h('p', { className: 'th-help' }, t('remindHelp')),
+          h('div', { className: 'th-actions' }, h('button', {
+            type: 'button', className: 'th-btn small',
+            onClick: () => store.toast(t(reminder.test() ? 'remindSent' : 'remindUnavailable')),
+          }, icon('bell', 13), t('remindTest'))),
+
           heading(t('preferences')),
           h(Field, { label: t('timeZone'), help: h('small', null, t('zoneHelp')) }, h('select', {
             className: 'th-input', value: settings.preferences.timeZone ?? '', disabled: task.busy,
@@ -2325,6 +2449,8 @@ window.__ModuleLoader__.load({
         useEffect(() => { void store.loadSettings(); }, []);
         useEffect(() => { void store.loadLayout(); }, []);
         const { data, settings, onboarding } = state;
+        // 从通知点进来时，先离开设置页。
+        useEffect(() => { if (state.focus) setScreen('main'); }, [state.focus]);
         // 进了引导就走完（或主动结束），中途保存第一个项目不能把页面切走。
         const needsSetup = !embedded && data && !data.configured && settings;
         useEffect(() => { if (needsSetup && !onboarding) store.set({ onboarding: {} }); }, [needsSetup, onboarding]);
@@ -2379,8 +2505,8 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'uiWorkspace'],
-      _test: { repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
+      inject: ['slots', 'locale', 'uiWorkspace', 'layout'],
+      _test: { dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));
@@ -2388,7 +2514,9 @@ window.__ModuleLoader__.load({
         const t = (key, params) => format(translate(key), params);
         const store = createStore(t);
         ctx.effect(() => () => store.dispose());
-        const { Page, ConfigView, PanelIcon, Badge } = makeViews(store, ctx, t);
+        const reminder = createReminder(store, ctx, t);
+        ctx.effect(() => reminder.start());
+        const { Page, ConfigView, PanelIcon, Badge } = makeViews(store, ctx, t, reminder);
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, Page));
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL, order: 5, label: () => t('title'),
