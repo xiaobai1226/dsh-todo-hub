@@ -6,7 +6,7 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, messages } = plugin._test;
+const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
@@ -45,6 +45,14 @@ test('日期按自然日计算', () => {
 
 test('中英文文案的键一致', () => {
   assert.deepEqual(Object.keys(messages.en).sort(), Object.keys(messages.zh).sort());
+});
+
+test('详情宽度限制在 400–960，并给导航和清单留地方', () => {
+  assert.equal(clampDetailWidth(100, 3000), 400);
+  assert.equal(clampDetailWidth(620.4, 3000), 620);
+  assert.equal(clampDetailWidth(2000, 3000), 960);
+  assert.equal(clampDetailWidth(900, 1440), 744);
+  assert.equal(clampDetailWidth(900, 900), 400);
 });
 
 const task = (number, extra) => ({

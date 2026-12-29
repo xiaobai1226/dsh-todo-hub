@@ -15,12 +15,13 @@ let folder;
 let secrets;
 let service;
 let clock;
-const files = () => ({ settings: join(folder, 'settings.json'), cache: join(folder, 'overview.json') });
+const files = () => ({ settings: join(folder, 'settings.json'), cache: join(folder, 'overview.json'), layout: join(folder, 'layout.json') });
 
 function build(extra = {}) {
   return createService({
     settings: createSettings(files().settings),
     cacheFile: files().cache,
+    layoutFile: files().layout,
     now: () => Date.now() + clock,
     tokens: {
       get: async (id) => secrets.get(id) ?? null,
@@ -183,6 +184,29 @@ async function request(handler, { method = 'GET', url, body, type = 'application
   await handler(req, res, { principal: { kind: owner ? 'owner' : 'guest' } });
   return res;
 }
+
+test('详情宽度单独保存：重启后还在，不动设置版本号和离线缓存', async () => {
+  const { revision } = await configure();
+  await service.overview();
+  assert.deepEqual(await service.getLayout(), { detailWidth: null });
+  const handler = createHandler({ service });
+  const url = `${API_PREFIX}/layout`;
+  const post = (body) => request(handler, { method: 'POST', url, body: JSON.stringify(body) });
+  assert.equal((await post({ detailWidth: 620 })).status, 200);
+  assert.equal((await request(handler, { url, owner: false })).status, 403);
+  for (const detailWidth of [399, 961, 500.5, '620', undefined]) {
+    assert.equal((await post({ detailWidth })).status, 400);
+  }
+  service = build();
+  assert.deepEqual((await request(createHandler({ service }), { url })).body, { detailWidth: 620 });
+  assert.equal((await service.getSettings()).revision, revision);
+  fake.fail = /GET /;
+  assert.ok((await service.overview({ fresh: true })).data.tasks.length > 5);
+  await service.setLayout({ detailWidth: null });
+  assert.deepEqual(await service.getLayout(), { detailWidth: null });
+  await writeFile(files().layout, '{坏的');
+  assert.deepEqual(await service.getLayout(), { detailWidth: null });
+});
 
 test('接口只认持有者和 JSON 请求，错误映射成状态码', async () => {
   const { app } = await configure();

@@ -11,6 +11,12 @@ window.__ModuleLoader__.load({
     const PAGE_POLL = 60_000;
     const BADGE_POLL = 300_000;
     const INBOX = 'inbox';
+    // 详情宽度范围；页面里还要给导航和清单留地方。样式里的数字与这里一致。
+    const DETAIL_MIN = 400;
+    const DETAIL_MAX = 960;
+    const DETAIL_STEP = 24;
+    const NAV_WIDTH = 216;
+    const LIST_MIN = 480;
     const COMMON_ZONES = ['Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles'];
 
     // ---------------------------------------------------------------- 文案
@@ -41,6 +47,7 @@ window.__ModuleLoader__.load({
       selected: '已选 {n} 条', status: '状态', exitMulti: '退出多选', batchOk: '已修改 {n} 条', batchFail: '{n} 条没改成：{titles}', selectItem: '选择：{title}',
       description: '说明', edit: '编辑', noBody: '没有说明', steps: '步骤 {done}/{total}', notes: '备注与记录', addNote: '添加备注或进展…', addNoteButton: '添加',
       copy: '复制', copied: '已复制', loading: '读取中', retry: '重试', titleLabel: '标题', bodyLabel: '正文', due: '日期', overdueMark: '{date}（逾期）', addDate: '添加日期',
+      resizeDetail: '拖动调整详情宽度，双击恢复默认',
       draftKept: '这条刚在别处改过。已读到最新内容，你输入的文字还在，确认后再保存。',
       aiAuthor: 'AI', aiResult: 'AI 结果', readOnly: '这个仓库还没准备好，只能查看。', goPrepare: '去准备',
       stale: '连不上服务器，显示的是 {time} 的数据，暂时不能修改。', staleReason: '读取失败：{reason}。显示的是 {time} 的数据，暂时不能修改。', staleEmpty: '读不到数据：{reason}', openSettings: '打开设置',
@@ -95,6 +102,7 @@ window.__ModuleLoader__.load({
       selected: '{n} selected', status: 'Status', exitMulti: 'Stop selecting', batchOk: '{n} updated', batchFail: '{n} failed: {titles}', selectItem: 'Select: {title}',
       description: 'Description', edit: 'Edit', noBody: 'No description', steps: 'Steps {done}/{total}', notes: 'Notes', addNote: 'Add a note or progress…', addNoteButton: 'Add',
       copy: 'Copy', copied: 'Copied', loading: 'Loading', retry: 'Retry', titleLabel: 'Title', bodyLabel: 'Description', due: 'Date', overdueMark: '{date} (overdue)', addDate: 'Add date',
+      resizeDetail: 'Drag to resize details, double-click to reset',
       draftKept: 'This changed elsewhere. The latest version is loaded and your text is kept; check it and save again.',
       aiAuthor: 'AI', aiResult: 'AI result', readOnly: 'This repository is not prepared yet, so it is read-only.', goPrepare: 'Prepare',
       stale: 'Server unreachable. Showing data from {time}; editing is off.', staleReason: 'Reading failed: {reason}. Showing data from {time}; editing is off.', staleEmpty: 'Cannot read data: {reason}', openSettings: 'Open settings',
@@ -132,6 +140,12 @@ window.__ModuleLoader__.load({
     const weekdayOf = (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay();
     const mondayOf = (iso) => addDays(iso, -((weekdayOf(iso) + 6) % 7));
     const shortDate = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+
+    /** 页面宽 page 时，详情能用的宽度；放不下时至少给 DETAIL_MIN。 */
+    const clampDetailWidth = (width, page) => {
+      const max = Math.max(DETAIL_MIN, Math.min(DETAIL_MAX, page - NAV_WIDTH - LIST_MIN));
+      return Math.round(Math.min(max, Math.max(DETAIL_MIN, width)));
+    };
 
     const isOpen = (task) => task.state === 'open';
     const isActive = (task) => task.state === 'open' && task.status !== 'idea';
@@ -310,6 +324,7 @@ window.__ModuleLoader__.load({
       let state = {
         data: null, fetchedAt: null, stale: false, error: null, errorKind: null, loading: false,
         settings: null, settingsError: null, pending: {}, toast: null, onboarding: null,
+        detailWidth: null,
       };
       const listeners = new Set();
       let timer = null;
@@ -317,6 +332,9 @@ window.__ModuleLoader__.load({
       let pollers = [];
       let running = null;
       let sequence = 0;
+      let layoutRead = null;
+      let layoutChanged = false;
+      let layoutWrite = Promise.resolve();
       const set = (patch) => {
         state = { ...state, ...patch };
         listeners.forEach((listener) => listener());
@@ -379,6 +397,23 @@ window.__ModuleLoader__.load({
         toast,
         drafts: new Map(),
         dismiss: () => set({ toast: null }),
+        /** 详情宽度只读一次；读不到就用默认宽度。 */
+        loadLayout() {
+          layoutRead ??= api('/layout')
+            .then(({ detailWidth }) => {
+              // 读回来之前用户已经拖过，以用户的为准。
+              if (!layoutChanged) set({ detailWidth: detailWidth ?? null });
+            })
+            .catch(() => { layoutRead = null; });
+          return layoutRead;
+        },
+        /** null 恢复默认。保存失败不打扰，本次打开期间照样生效。 */
+        setDetailWidth(width) {
+          layoutChanged = true;
+          set({ detailWidth: width });
+          // 依次写，且总是写最新值，连续按键时旧值不会后到。
+          layoutWrite = layoutWrite.then(() => api('/layout', { detailWidth: state.detailWidth })).catch(() => {});
+        },
         set,
         getSnapshot: () => state,
         subscribe(listener) {
@@ -586,7 +621,12 @@ window.__ModuleLoader__.load({
 .th-banner{display:flex;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;margin-top:12px;font-size:12.5px;background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--orange-text)}
 .th-banner.error{background:color-mix(in srgb,var(--error) 10%,transparent);color:var(--red-text)}
 .th-banner>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.th-detail{width:400px;flex:none;border-left:1px solid var(--line2);display:flex;flex-direction:column;background:var(--card);min-height:0}
+.th-detail{position:relative;width:clamp(400px,var(--detail-w,clamp(400px,32cqi,680px)),max(400px,min(960px,100cqi - 696px)));flex:none;border-left:1px solid var(--line2);display:flex;flex-direction:column;background:var(--card);min-height:0}
+.th-resize{position:absolute;top:0;bottom:0;left:-1px;width:7px;z-index:1;cursor:col-resize;touch-action:none}
+.th-resize::after{content:'';position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--brand);opacity:0;transition:opacity .15s}
+.th-resize:hover::after{opacity:.5}
+.th .th-resize:focus-visible{outline:0}
+.th-resize:focus-visible::after,.th-resize.dragging::after{opacity:1}
 .th-dhead{display:flex;align-items:center;gap:6px;padding:10px 12px 6px 20px;font-size:12px;color:var(--dim)}
 .th-detail:focus{outline:none}
 .th-dbody{flex:1;min-height:0;overflow:auto;padding:4px 20px 24px;overflow-wrap:anywhere}
@@ -712,7 +752,8 @@ window.__ModuleLoader__.load({
 .th.embedded{height:auto;overflow:visible;display:block}
 .th.embedded .th-page{padding:0;overflow:visible}
 @container th (max-width:1120px){
-.th-detail{position:absolute;top:0;bottom:0;right:0;z-index:20;width:min(420px,100%);box-shadow:var(--shadow)}
+.th-detail{position:absolute;top:0;bottom:0;right:0;z-index:20;width:min(520px,100%);box-shadow:var(--shadow)}
+.th-resize{display:none}
 .th-scrim.detail{display:block;position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--fg) 14%,transparent)}
 }
 @container th (max-width:860px){
@@ -1159,6 +1200,78 @@ window.__ModuleLoader__.load({
         }));
       }
 
+      /** 详情左边缘的拖动条。拖动中只改样式变量，松手才保存。 */
+      function DetailResizer({ panel }) {
+        const [span, setSpan] = useState({ now: DETAIL_MIN, max: DETAIL_MAX });
+        const [dragging, setDragging] = useState(false);
+        const drag = useRef(null);
+        const pageWidth = () => panel.current.closest('.th').clientWidth;
+        const show = (width) => {
+          if (width) panel.current.style.setProperty('--detail-w', `${width}px`);
+          else panel.current.style.removeProperty('--detail-w');
+        };
+        const finish = (commit) => {
+          const current = drag.current;
+          if (!current) return;
+          drag.current = null;
+          window.removeEventListener('keydown', current.onKey, true);
+          setDragging(false);
+          if (commit && current.next !== null) store.setDetailWidth(current.next);
+          else show(store.getSnapshot().detailWidth);
+        };
+        useEffect(() => {
+          const node = panel.current;
+          const measure = () => setSpan({ now: node.offsetWidth, max: clampDetailWidth(DETAIL_MAX, node.closest('.th').clientWidth) });
+          const observer = new ResizeObserver(measure);
+          observer.observe(node);
+          observer.observe(node.closest('.th'));
+          return () => {
+            observer.disconnect();
+            if (drag.current) window.removeEventListener('keydown', drag.current.onKey, true);
+          };
+        }, []);
+        return h('div', {
+          className: `th-resize${dragging ? ' dragging' : ''}`, role: 'separator', tabIndex: 0,
+          'aria-orientation': 'vertical', 'aria-label': t('resizeDetail'), title: t('resizeDetail'),
+          'aria-valuenow': span.now, 'aria-valuemin': DETAIL_MIN, 'aria-valuemax': span.max,
+          onPointerDown: (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            // 拖动中按 Esc 只取消拖动，不能顺带关掉详情。
+            const onKey = (event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              finish(false);
+            };
+            window.addEventListener('keydown', onKey, true);
+            drag.current = { x: e.clientX, width: panel.current.offsetWidth, next: null, onKey };
+          },
+          onPointerMove: (e) => {
+            const current = drag.current;
+            if (!current) return;
+            const delta = current.x - e.clientX;
+            if (current.next === null) {
+              if (Math.abs(delta) < 3) return;
+              setDragging(true);
+            }
+            current.next = clampDetailWidth(current.width + delta, pageWidth());
+            show(current.next);
+          },
+          onPointerUp: () => finish(true),
+          onPointerCancel: () => finish(false),
+          onLostPointerCapture: () => finish(false),
+          onDoubleClick: () => store.setDetailWidth(null),
+          onKeyDown: (e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const step = e.key === 'ArrowLeft' ? DETAIL_STEP : -DETAIL_STEP;
+            store.setDetailWidth(clampDetailWidth(panel.current.offsetWidth + step, pageWidth()));
+          },
+        });
+      }
+
       function Detail({ task, state, onClose, autoFocus }) {
         const menu = useContext(MenuContext);
         const [detail, setDetail] = useState(null);
@@ -1246,7 +1359,11 @@ window.__ModuleLoader__.load({
         }, extra.icon ? icon(extra.icon, 14) : null, text);
         const statusText = t(`st_${task.status || 'ready'}`);
 
-        return h('aside', { className: 'th-detail', 'aria-label': task.title, ref: panel, tabIndex: -1 },
+        return h('aside', {
+          className: 'th-detail', 'aria-label': task.title, ref: panel, tabIndex: -1,
+          style: state.detailWidth ? { '--detail-w': `${state.detailWidth}px` } : undefined,
+        },
+          h(DetailResizer, { panel }),
           h('div', { className: 'th-dhead' }, dot(project?.color), h('span', null, `${project?.name} · #${task.number}`), h('span', { className: 'th-spacer' }),
             task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
             open ? h('button', {
@@ -2115,6 +2232,7 @@ window.__ModuleLoader__.load({
         useEffect(() => store.poll(PAGE_POLL), []);
         useEffect(() => ctx.locale.subscribe(() => setLocaleTick((n) => n + 1)), []);
         useEffect(() => { void store.loadSettings(); }, []);
+        useEffect(() => { void store.loadLayout(); }, []);
         const { data, settings, onboarding } = state;
         // 进了引导就走完（或主动结束），中途保存第一个项目不能把页面切走。
         const needsSetup = !embedded && data && !data.configured && settings;
@@ -2171,7 +2289,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace'],
-      _test: { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, messages: { zh, en } },
+      _test: { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));
