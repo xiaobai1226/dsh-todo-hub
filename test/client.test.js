@@ -6,7 +6,7 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
+const { repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
@@ -92,4 +92,18 @@ test('搜索跨视图，筛选作用在当前视图', () => {
 test('看板列：想法和不做的不出现', () => {
   assert.deepEqual(data.tasks.map(laneOf), ['ready', 'ready', null, 'done', 'ready']);
   assert.equal(laneOf(task(6, { state: 'closed', status: 'wontdo' })), null);
+});
+
+test('重复规则说明与服务端一致', async () => {
+  const { describeRepeat } = await import('../lib/repeat.js');
+  const zh = (key, params) => format(messages.zh[key], params);
+  const weekdays = messages.zh.weekdays.split(',');
+  const cases = [
+    { every: 1, unit: 'day' }, { every: 1, unit: 'week', days: [1, 4] }, { every: 1, unit: 'month', days: [1, 15] }, { every: 1, unit: 'year' },
+    { every: 3, unit: 'month', days: [15] }, { every: 2, unit: 'day' },
+  ];
+  assert.deepEqual(cases.map((c) => repeatText(c, zh, weekdays)), ['每天', '每周一、四', '每月 1、15 号', '每年', '每 3 个月（15）', '每 2 天']);
+  assert.equal(describeRepeat(cases[1]), repeatText(cases[1], zh, weekdays));
+  assert.equal(repeatText({ every: 2, unit: 'week', days: [7] }, zh, weekdays), '每 2 周（周日）');
+  assert.equal(repeatText(null, zh, weekdays), '不重复');
 });

@@ -74,6 +74,9 @@ window.__ModuleLoader__.load({
       removeNote: '移除项目只是从待办里拿掉，不会动仓库。停用后不显示，配置保留。', change: '更换', choose: '选择', noInbox: '还没有设置收件箱',
       preferences: '偏好', timeZone: '时区', followSystem: '跟随系统（{zone}）', zoneHelp: '决定「今天」和「逾期」怎么算。',
       configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
+      repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」，下次 {date}', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
+      every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
+      repeatOnWeek: '每周{days}', repeatOnMonth: '每月 {days} 号', repeatDays: '（{days}）', listSeparator: '、', pickWeekdays: '星期几（可多选）', pickMonthDays: '几号（可多选）', weekShort: '周{w}',
     };
     const en = {
       title: 'To-do', inbox: 'Inbox', today: 'Today', upcoming: 'Upcoming', all: 'All', idea: 'Ideas', done: 'Completed', plans: 'Plans',
@@ -128,6 +131,9 @@ window.__ModuleLoader__.load({
       removeNote: 'Removing a project only takes it off this list; the repository is untouched. Disabled projects are hidden.', change: 'Change', choose: 'Choose', noInbox: 'No inbox yet',
       preferences: 'Preferences', timeZone: 'Time zone', followSystem: 'System ({zone})', zoneHelp: 'Decides what counts as today and overdue.',
       configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
+      repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed “{title}”, next {date}', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
+      every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
+      repeatOnWeek: 'Weekly on {days}', repeatOnMonth: 'Monthly on {days}', repeatDays: ' ({days})', listSeparator: ', ', pickWeekdays: 'Weekdays', pickMonthDays: 'Days of the month', weekShort: '{w}',
     };
 
     const format = (template, params) =>
@@ -145,6 +151,21 @@ window.__ModuleLoader__.load({
     const clampDetailWidth = (width, page) => {
       const max = Math.max(DETAIL_MIN, Math.min(DETAIL_MAX, page - NAV_WIDTH - LIST_MIN));
       return Math.round(Math.min(max, Math.max(DETAIL_MIN, width)));
+    };
+
+    /** 重复规则的说明。weekdays 按周日起排列。 */
+    const repeatText = (repeat, t, weekdays) => {
+      if (!repeat) return t('repeatNone');
+      const { every, unit, days } = repeat;
+      const names = days?.map((d) => (unit === 'week' ? t('weekShort', { w: weekdays[d % 7] }) : d));
+      const list = names?.join(t('listSeparator'));
+      if (every === 1) {
+        // 中文「每周一、四」里「周」只出现一次。
+        if (unit === 'week' && list) return t('repeatOnWeek', { days: days.map((d) => weekdays[d % 7]).join(t('listSeparator')) });
+        if (unit === 'month' && list) return t('repeatOnMonth', { days: list });
+        return t(`every_${unit}`);
+      }
+      return t(`everyN_${unit}`, { n: every }) + (list ? t('repeatDays', { days: list }) : '');
     };
 
     const isOpen = (task) => task.state === 'open';
@@ -517,6 +538,7 @@ window.__ModuleLoader__.load({
       more: 'M5 12h.01M12 12h.01M19 12h.01', menu: 'M4 7h16M4 12h16M4 17h16', steps: 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
       copy: 'M9 9h11v11H9zM5 15H4V4h11v1', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', grip: 'M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01',
       refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5', left: 'M15 6l-6 6 6 6',
+      repeat: 'M17 4l3 3-3 3M20 7H7a3 3 0 0 0-3 3v1M7 20l-3-3 3-3M4 17h13a3 3 0 0 0 3-3v-1',
     };
     const icon = (name, size = 16) => h('svg', {
       width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -700,6 +722,10 @@ window.__ModuleLoader__.load({
 .th-menu-title{font-size:11px;color:var(--dim);font-weight:600;padding:6px 10px 2px}
 .th .th-menu input{width:calc(100% - 12px);margin:2px 6px 6px;height:30px;border:1px solid var(--line2);border-radius:7px;background:var(--card);padding:0 8px}
 .th-datefield{display:flex;gap:4px;padding:2px 6px 4px}
+.th-days{display:grid;grid-template-columns:repeat(7,30px);gap:2px;padding:2px 6px 6px}
+.th .th-menu .th-days button{width:30px;height:28px;justify-content:center;padding:0;font-size:12px;border:1px solid var(--line2)}
+.th .th-menu .th-days button[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:transparent}
+.th .th-menu .th-days-ok{justify-content:center;font-weight:600}
 .th .th-datefield input{flex:1;min-width:0;width:auto;margin:0}
 .th .th-menu .th-datefield button{width:auto;flex:none;border:1px solid var(--line2);height:30px}
 .th .th-plan{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-radius:12px;padding:16px;margin-top:12px;background:var(--card)}
@@ -820,6 +846,17 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', disabled: !complete(draft) || draft === value, onClick: () => onSubmit(draft) }, t('confirm')));
       }
 
+      /** 星期或日期多选，点确定才提交。 */
+      function DaysField({ options, value, onSubmit }) {
+        const [picked, setPicked] = useState(value);
+        const flip = (day) => setPicked((list) => (list.includes(day) ? list.filter((d) => d !== day) : [...list, day].sort((a, b) => a - b)));
+        return h(Fragment, null,
+          h('div', { className: 'th-days' }, options.map(([day, label]) => h('button', {
+            key: day, type: 'button', 'aria-pressed': picked.includes(day), onClick: () => flip(day),
+          }, label))),
+          h('button', { type: 'button', className: 'th-days-ok', disabled: !picked.length, onClick: () => onSubmit(picked) }, t('confirm')));
+      }
+
       /** 整个面板同时只开一个菜单，按触发元素定位在面板内。 */
       function useMenu(root) {
         const [menu, setMenu] = useState(null);
@@ -875,6 +912,10 @@ window.__ModuleLoader__.load({
           group.date ? h(DateField, {
             value: group.date.value,
             onSubmit: (date) => { close(true); group.date.onSelect(date); },
+          }) : null,
+          group.days ? h(DaysField, {
+            ...group.days,
+            onSubmit: (days) => { close(true); group.days.onSelect(days); },
           }) : null))) : null;
         return { open, close, element, isOpen: !!menu };
       }
@@ -885,6 +926,28 @@ window.__ModuleLoader__.load({
         const items = [option(t('today'), today), option(t('tomorrow'), addDays(today, 1)), option(t('nextMonday'), monday)];
         if (value) items.push({ label: t('clearDate'), onSelect: () => onSelect(null) });
         return { title: t('date'), groups: [{ items, date: { value, onSelect } }] };
+      };
+      const weekdayNames = () => t('weekdays').split(',');
+      const repeatLabel = (repeat) => repeatText(repeat, t, weekdayNames());
+      /** 页面只设间隔 1；「每 3 个月」这类由 AI 工具设置。 */
+      const repeatMenu = (task, onSelect) => {
+        const current = task.repeat;
+        const picked = (unit) => current?.every === 1 && current.unit === unit;
+        const option = (unit) => ({ label: t(`every_${unit}`), checked: picked(unit) && (current.days?.length ?? 1) === 1, onSelect: () => onSelect({ unit }) });
+        const weekdays = weekdayNames();
+        const days = (unit, title, options, fallback) => ({
+          title,
+          items: [],
+          days: { options, value: current?.unit === unit && current.days ? current.days : [fallback], onSelect: (value) => onSelect({ unit, every: current?.unit === unit ? current.every : 1, days: value }) },
+        });
+        return {
+          title: t('repeat'),
+          groups: [
+            { items: [{ label: t('repeatNone'), checked: !current, onSelect: () => onSelect(null) }, ...['day', 'week', 'month', 'year'].map(option)] },
+            days('week', t('pickWeekdays'), [1, 2, 3, 4, 5, 6, 7].map((d) => [d, weekdays[d % 7]]), ((weekdayOf(task.due) + 6) % 7) + 1),
+            days('month', t('pickMonthDays'), Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), Number(task.due.slice(8, 10))),
+          ],
+        };
       };
       const choiceMenu = (title, options, value, onSelect) => ({
         title,
@@ -910,9 +973,30 @@ window.__ModuleLoader__.load({
         const previous = task.status;
         const result = await store.act(task.key, { ...ref(task), action, ifUpdated: task.updated }, { quiet: true });
         if (result.error) return;
+        if (result.roll) return rolled(task, result.roll);
         store.toast(t(action === 'done' ? 'completed' : 'markedWontdo', { title: task.title }), {
           actionLabel: t('undo'), action: () => { store.dismiss(); void reopen(result.task, previous); },
         });
+      }
+
+      /** 重复待办滚到下一次后的提示。 */
+      function rolled(task, roll) {
+        const date = shortDate(roll.to);
+        const message = t(roll.skipped ? 'skipped' : 'rolled', { title: task.title, date });
+        store.toast(roll.warning ? `${message}（${roll.warning}）` : message, {
+          tone: roll.warning ? 'warn' : undefined,
+          actionLabel: roll.undo ? t('undo') : undefined,
+          action: roll.undo ? async () => {
+            store.dismiss();
+            const result = await store.act(task.key, { ...ref(task), action: 'undoRoll', token: roll.undo }, { quiet: true });
+            if (!result.error) store.toast(t('undone'));
+          } : undefined,
+        });
+      }
+
+      async function skipOnce(task) {
+        const result = await store.act(task.key, { ...ref(task), action: 'skip', ifUpdated: task.updated }, { quiet: true });
+        if (!result.error && result.roll) rolled(task, result.roll);
       }
 
       async function reopenWithUndo(task, status) {
@@ -985,6 +1069,7 @@ window.__ModuleLoader__.load({
           showPlan && task.plan ? h('span', null, icon('plans', 12), task.plan.title) : null,
           task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null,
           total ? h('span', null, icon('steps', 12), `${done}/${total}`) : null,
+          task.repeat && isOpen(task) ? h('span', { title: repeatLabel(task.repeat) }, icon('repeat', 12), repeatLabel(task.repeat)) : null,
           task.by ? h('span', null, t(`by_${task.by}`)) : null);
       }
 
@@ -1063,6 +1148,7 @@ window.__ModuleLoader__.load({
           ui.showProject && project ? h('span', null, dot(project.color), project.name) : null,
           due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
           task.checklist.total ? h('span', null, icon('steps', 12), `${task.checklist.done}/${task.checklist.total}`) : null,
+          task.repeat && isOpen(task) ? h('span', { title: repeatLabel(task.repeat) }, icon('repeat', 12)) : null,
           task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null),
         h('button', {
           type: 'button', className: 'th-ib th-move', disabled: locked, title: t('move'), 'aria-label': `${t('move')}：${task.title}`,
@@ -1368,7 +1454,10 @@ window.__ModuleLoader__.load({
             task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
             open ? h('button', {
               type: 'button', className: 'th-ib', disabled: locked, title: t('more'), 'aria-label': t('more'),
-              onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: [{ label: t('wontdo'), onSelect: () => closeTask(current, 'wontdo') }] }] }),
+              onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: [
+                ...task.repeat ? [{ label: t('skipOnce'), onSelect: () => skipOnce(current) }] : [],
+                { label: t('wontdo'), onSelect: () => closeTask(current, 'wontdo') },
+              ] }] }),
             }, icon('more')) : null,
             h('button', { type: 'button', className: 'th-ib', 'aria-label': t('close'), title: t('close'), onClick: onClose }, icon('close'))),
           h('div', { className: 'th-dbody' },
@@ -1393,6 +1482,8 @@ window.__ModuleLoader__.load({
               prop(t('due'), pickProp(task.due ? (due.tone === 'red' && open ? t('overdueMark', { date: due.text }) : due.text) : t('addDate'),
                 () => dateMenu(task.due, state.data.today, (value) => change(current, { due: value })),
                 { icon: 'cal', tone: due.tone === 'red' && open ? 'red' : '' })),
+              prop(t('repeat'), pickProp(task.repeat ? repeatLabel(task.repeat) : task.due ? t('repeatNone') : t('repeatNeedDate'),
+                () => repeatMenu(task, (repeat) => change(current, { repeat })), { icon: 'repeat', disabled: !open || !task.due })),
               prop(t('priority'), pickProp(task.priority || t('none'),
                 () => choiceMenu(t('priority'), PRIORITY_OPTIONS(), task.priority, (p) => change(current, { priority: p || null })), { icon: 'flag' })),
               prop(t('plan'), pickProp(task.plan?.title || t('none'),
@@ -1423,8 +1514,8 @@ window.__ModuleLoader__.load({
                     h('button', { type: 'button', className: 'th-btn small', onClick: () => { setBody(null); setClash(false); } }, t('cancel')))),
               h('div', { className: 'th-h' }, t('notes')),
               detail.comments.map((c, key) => h('div', { key, className: 'th-note' },
-                h('span', { className: 'th-avatar', 'aria-hidden': true }, c.ai ? 'AI' : (c.author[0] || '?').toUpperCase()),
-                h('div', null, h('small', null, `${c.report ? t('aiResult') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body))),
+                h('span', { className: 'th-avatar', 'aria-hidden': true }, c.roll ? icon('repeat', 12) : c.ai ? 'AI' : (c.author[0] || '?').toUpperCase()),
+                h('div', null, h('small', null, `${c.report ? t('aiResult') : c.roll ? t('rollRecord') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body))),
               h('textarea', {
                 className: 'th-ta', rows: 2, placeholder: t('addNote'), 'aria-label': t('addNote'),
                 value: note, disabled: !canWrite, onChange: (e) => setNote(e.target.value),
@@ -2289,7 +2380,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace'],
-      _test: { parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
+      _test: { repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));

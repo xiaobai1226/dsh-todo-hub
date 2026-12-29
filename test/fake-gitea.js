@@ -75,7 +75,12 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
     if (m) {
       for (const list of repo.comments.values()) {
         const comment = list.find((c) => c.id === Number(m[1]));
-        if (comment) return [200, Object.assign(comment, { body: body.body })];
+        if (!comment) continue;
+        if (method === 'DELETE') {
+          list.splice(list.indexOf(comment), 1);
+          return [200, {}];
+        }
+        return [200, Object.assign(comment, { body: body.body })];
       }
       return [404, { message: 'not found' }];
     }

@@ -241,3 +241,108 @@ test('AI 工具：按目录判断项目，读写走同一份数据', async () =>
   assert.match(await run(write, { action: 'plan_create', project: '官网', title: '新方案' }), /新方案/);
   assert.match(await run(write, { action: 'edit', project: '官网', number: 1, plan: '新方案' }), /方案：新方案/);
 });
+
+/** 建一条从 2027-01-01 起每月重复、带两个步骤的待办；时钟固定在当天。 */
+async function monthly() {
+  const { app } = await configure();
+  clock = Date.parse('2027-01-01T04:00:00Z') - Date.now();
+  await service.setPreferences({ revision: (await service.getSettings()).revision, timeZone: 'Asia/Shanghai' });
+  const { task } = await service.act({ action: 'create', projectId: app, input: {
+    title: '备份', body: '- [ ] 神舟\n- [ ] 腾讯', due: '2027-01-01', repeat: { unit: 'month' },
+  } });
+  const ref = { projectId: app, number: task.number };
+  const issue = () => fake.repos.get('me/bookkeeping').issues.get(task.number);
+  return { app, ref, task, issue };
+}
+
+test('重复待办完成后滚到下一期：步骤清空、状态回到待办、留记录', async () => {
+  const { app, ref, task, issue } = await monthly();
+  assert.deepEqual(task.repeat, { every: 1, unit: 'month', days: [1] });
+  await service.act({ ...ref, action: 'check', index: 0, checked: true });
+  await service.act({ ...ref, action: 'update', changes: { status: 'doing' } });
+  const before = await service.detail(app, task.number);
+  assert.equal(before.body, '- [x] 神舟\n- [ ] 腾讯', '页面看不到隐藏标记');
+
+  const request = { ...ref, action: 'done', ifUpdated: before.updated };
+  const [a, b] = await Promise.all([service.act(request), service.act(request)]);
+  assert.equal(a, b);
+  await assert.rejects(service.act(request), { kind: 'conflict' }, '再点一次不会多滚一期');
+  assert.deepEqual([a.roll.from, a.roll.to, a.roll.warning], ['2027-01-01', '2027-02-01', null]);
+  assert.deepEqual([a.task.state, a.task.status, a.task.due], ['open', 'ready', '2027-02-01']);
+  const after = await service.detail(app, task.number);
+  assert.equal(after.body, '- [ ] 神舟\n- [ ] 腾讯');
+  assert.equal(after.comments.length, 1);
+  assert.equal(after.comments[0].roll, true);
+  assert.equal(after.comments[0].body, '2027-01-01 这次已完成（步骤 1/2），下次 2027-02-01。');
+  assert.match(issue().body, /todo-hub:meta .*"at":"2027-02-01"/);
+});
+
+test('撤销恢复正文、日期、状态并删掉记录；别处改过就拒绝', async () => {
+  const { app, ref, task, issue } = await monthly();
+  await service.act({ ...ref, action: 'check', index: 1, checked: true });
+  await service.act({ ...ref, action: 'update', changes: { status: 'doing' } });
+  const original = issue().body;
+  const first = await service.act({ ...ref, action: 'skip' });
+  assert.equal(first.roll.skipped, true);
+  await assert.rejects(service.act({ ...ref, number: 1, action: 'undoRoll', token: first.roll.undo }), /不能撤销/);
+  const undone = await service.act({ ...ref, action: 'undoRoll', token: first.roll.undo });
+  assert.deepEqual([undone.task.due, undone.task.status, undone.task.checklist.done], ['2027-01-01', 'doing', 1]);
+  assert.equal(issue().body, original);
+  assert.equal((await service.detail(app, task.number)).comments.length, 0);
+  await assert.rejects(service.act({ ...ref, action: 'undoRoll', token: first.roll.undo }), /不能撤销/);
+
+  const second = await service.act({ ...ref, action: 'done' });
+  await service.act({ ...ref, action: 'note', text: '别处动过' });
+  await assert.rejects(service.act({ ...ref, action: 'undoRoll', token: second.roll.undo }), { kind: 'conflict' });
+  const third = await service.act({ ...ref, action: 'done' });
+  clock += 11 * 60_000;
+  await assert.rejects(service.act({ ...ref, action: 'undoRoll', token: third.roll.undo }), /不能撤销/);
+});
+
+test('日期已经滚过去时，记录和标签失败只给提醒', async () => {
+  const { ref } = await monthly();
+  await service.act({ ...ref, action: 'update', changes: { status: 'doing' } });
+  fake.fail = /(PUT .*labels|POST .*comments)/;
+  const result = await service.act({ ...ref, action: 'done' });
+  assert.equal(result.task.due, '2027-02-01');
+  assert.equal(result.roll.warning, '状态没有改回待办；没有写下这次的记录');
+});
+
+test('改正文保留重复；清日期取消重复；不做就关闭', async () => {
+  const { app, ref, task, issue } = await monthly();
+  await service.act({ ...ref, action: 'update', changes: { body: '新正文\n- [ ] 一' } });
+  assert.match(issue().body, /^新正文\n- \[ \] 一\n\n<!-- todo-hub:meta /);
+  await service.act({ ...ref, action: 'update', changes: { due: '2027-01-09' } });
+  const moved = await service.act({ ...ref, action: 'done' });
+  assert.equal(moved.roll.to, '2027-02-01', '手动改日期只影响这一次');
+
+  const cleared = await service.act({ ...ref, action: 'update', changes: { due: null } });
+  assert.deepEqual([cleared.task.due, cleared.task.repeat], [null, null]);
+  assert.equal(issue().body, '新正文\n- [ ] 一');
+  await assert.rejects(service.act({ ...ref, action: 'update', changes: { repeat: { unit: 'day' } } }), /先添加日期/);
+  await assert.rejects(service.act({ ...ref, action: 'skip' }), /重复待办/);
+
+  const set = await service.act({ ...ref, action: 'update', changes: { due: '2027-01-05', repeat: { unit: 'week', days: [1] } } });
+  assert.equal(set.task.due, '2027-01-11', '顺延到所选星期');
+  const off = await service.act({ ...ref, action: 'update', changes: { repeat: null } });
+  assert.deepEqual([off.task.repeat, off.task.due], [null, '2027-01-11']);
+  await service.act({ ...ref, action: 'update', changes: { repeat: { unit: 'day' } } });
+  const closed = await service.act({ ...ref, action: 'wontdo' });
+  assert.deepEqual([closed.task.state, closed.roll], ['closed', undefined]);
+  assert.equal((await service.detail(app, task.number)).body, '新正文\n- [ ] 一');
+});
+
+test('AI 工具能设重复、跳过和完成', async () => {
+  await monthly();
+  const [read, write] = createTools(service, () => folder);
+  const run = async (tool, args) => (await tool.execute(args, {})).text;
+  const created = await run(write, { action: 'create', title: '健身', due: '2027-01-04', repeat: 'week', days: [1, 4] });
+  assert.match(created, /每周一、四/);
+  const number = Number(/#(\d+)/.exec(created)[1]);
+  assert.match(await run(write, { action: 'done', number }), /已完成 2027-01-04 这次，下次 2027-01-07/);
+  assert.match(await run(write, { action: 'skip', number }), /已跳过 2027-01-07 这次，下次 2027-01-11/);
+  assert.match(await run(read, { view: 'task', number }), /完成记录/);
+  assert.doesNotMatch(await run(read, { view: 'task', number }), /todo-hub:meta/);
+  assert.doesNotMatch(await run(write, { action: 'edit', number, repeat: 'none' }), /每周/);
+  await assert.rejects(run(write, { action: 'edit', number, every: 2 }), /repeat/);
+});
