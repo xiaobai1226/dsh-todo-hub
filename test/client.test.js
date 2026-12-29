@@ -6,7 +6,7 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
+const { createReminder, dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
@@ -117,4 +117,44 @@ test('提醒：到点才弹，超过 24 小时、做完的和想法不弹', () =
     task(6, { remindAt: now - 1000, status: 'idea' }), task(7, { remindAt: null }),
   ];
   assert.deepEqual(dueReminders(list, now).map((t) => t.number), [1, 3]);
+});
+
+test('提醒：登记到的才弹，只弹一次，点击打开那一条', async (t) => {
+  const shown = [];
+  const claims = [];
+  const focused = [];
+  Object.assign(window, {
+    location: { protocol: 'dsh-app:' },
+    focus: () => focused.push('window'),
+    Notification: class { static permission = 'granted'; constructor(title, options) { Object.assign(this, { title, body: options.body }); shown.push(this); } close() {} },
+  });
+  globalThis.document = { baseURI: 'dsh-app://app/' };
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const { items } = JSON.parse(init.body);
+    claims.push(items.map((i) => i.key));
+    // 第二条已经被别的窗口登记过。
+    return { ok: true, json: async () => ({ claimed: ['p#1'] }) };
+  });
+  const state = {
+    fetchedAt: Date.now(), focus: null,
+    data: { projects: [{ id: 'p', name: '收件箱' }], tasks: [task(1, { remindAt: Date.now() - 1000 }), task(2, { remindAt: Date.now() - 1000 })] },
+  };
+  const loads = [];
+  const store = { getSnapshot: () => state, load: async (fresh) => loads.push(fresh), set: (patch) => Object.assign(state, patch) };
+  const reminder = createReminder(store, { layout: { selectPanel: (id) => focused.push(id) } }, (key) => key);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  reminder.start()();
+  await settle();
+  reminder.start()();
+  await settle();
+
+  assert.deepEqual(claims, [['p#1', 'p#2']]);
+  assert.deepEqual(loads, [true], '弹之前重新读一次');
+  assert.equal(shown.length, 1);
+  assert.deepEqual([shown[0].title, shown[0].body], ['任务 1', 'remindTitle · 收件箱']);
+  shown[0].onclick();
+  assert.deepEqual(focused, ['window', 'todo-hub']);
+  assert.deepEqual(state.focus, { key: 'p#1' });
+  window.Notification.permission = 'denied';
+  assert.equal(reminder.test(), false);
 });
