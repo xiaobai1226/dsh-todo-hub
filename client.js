@@ -19,6 +19,8 @@ window.__ModuleLoader__.load({
     const REMIND_REFRESH = 300_000;
     // DSH 没开时错过的提醒，只补这么久以内的。
     const REMIND_WINDOW = 24 * 3_600_000;
+    // 跟进有变化后标出来的时长，与服务端 CHANGED_MS 一致。
+    const CHANGED_WINDOW = 48 * 3_600_000;
     // 详情宽度范围；页面里还要给导航和清单留地方。样式里的数字与这里一致。
     const DETAIL_MIN = 400;
     const DETAIL_MAX = 960;
@@ -87,6 +89,11 @@ window.__ModuleLoader__.load({
       attachments: '附件', addFile: '添加图片或文件', dropHint: '也可以拖进来，或直接粘贴截图', dropNow: '松手上传', uploading: '正在上传 {name}…', tooBig: '{name} 超过 50 MB，没有上传', uploadFailed: '{name} 没传上去：{reason}', download: '下载', downloadFailed: '下载失败：{reason}', removeFile: '删除 {name}', viewImage: '查看大图 {name}', imageFailed: '图片读不出来，可以在 Gitea 里打开', screenshot: '截图',
       every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
       repeatOnWeek: '每周{days}', repeatOnMonth: '每月 {days} 号', repeatDays: '（{days}）', listSeparator: '、', pickWeekdays: '星期几（可多选）', pickMonthDays: '几号（可多选）', weekShort: '周{w}',
+      follow: '跟进', followNone: '不跟进', followNoRepeat: '重复待办不能设跟进', followNoState: '还没有状态', followNever: '还没查过', followLast: '{date} {result}', followNext: '下次 {date}', followUntil: '到 {date} 为止',
+      follow_same: '没变化', follow_changed: '有变化', follow_failed: '没查成', followEnd_final: '已有结果，停止跟进', followEnd_expired: '已到期，停止跟进', followChanged: '有变化', followResume: '重新跟进：{every}',
+      followHow: '在正文写一节「## 跟进」，说明去哪查、什么算变化，AI 才知道怎么查。', followOff: '每日巡查没有打开，不会自动查。', followOffLink: '去打开', followPaused: '每日巡查现在没在运行，不会自动查。',
+      notice_changed: '跟进有变化：{state}', notice_failed: '连续几次没查成，需要看一下', notice_expired: '跟进到期，仍没有结果', noticeMany: '{n} 条待办有新情况',
+      patrol: '每日巡查', patrolHelp: '每天到点让 AI 查一遍设了「跟进」的待办：没变化只记一笔，有变化才通知。只查和记录，不会替你提交或回复。每次会用一些 token；DSH 没运行时不查，下次打开补最近一次。', patrolTime: '巡查时间', patrolNext: '下次 {time}', patrolIsOff: '未打开', patrolIsPaused: '已在自动化任务里暂停', patrolIsArchived: '巡查会话已归档，不会再运行。重新打开会换一个新会话。', patrolCustom: '时间规则在自动化任务里改过', patrolUnavailable: '当前 DSH 没有启用定时任务，不能使用。', patrolFailed: '读不到巡查状态：{reason}',
     };
     const en = {
       title: 'To-do', inbox: 'Inbox', today: 'Today', upcoming: 'Upcoming', all: 'All', idea: 'Ideas', done: 'Completed', plans: 'Plans',
@@ -146,6 +153,11 @@ window.__ModuleLoader__.load({
       attachments: 'Attachments', addFile: 'Add images or files', dropHint: 'You can also drop files here or paste a screenshot', dropNow: 'Drop to upload', uploading: 'Uploading {name}…', tooBig: '{name} is over 50 MB and was not uploaded', uploadFailed: '{name} was not uploaded: {reason}', download: 'Download', downloadFailed: 'Download failed: {reason}', removeFile: 'Delete {name}', viewImage: 'View {name}', imageFailed: 'Cannot show this image. Open it in Gitea.', screenshot: 'Screenshot',
       every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
       repeatOnWeek: 'Weekly on {days}', repeatOnMonth: 'Monthly on {days}', repeatDays: ' ({days})', listSeparator: ', ', pickWeekdays: 'Weekdays', pickMonthDays: 'Days of the month', weekShort: '{w}',
+      follow: 'Follow-up', followNone: 'No follow-up', followNoRepeat: 'Not available for repeating to-dos', followNoState: 'No status yet', followNever: 'Not checked yet', followLast: '{date} {result}', followNext: 'next {date}', followUntil: 'until {date}',
+      follow_same: 'no change', follow_changed: 'changed', follow_failed: 'check failed', followEnd_final: 'Outcome known, stopped', followEnd_expired: 'Expired, stopped', followChanged: 'Changed', followResume: 'Follow up again: {every}',
+      followHow: 'Add a “## Follow-up” section to the description saying where to look and what counts as a change.', followOff: 'The daily check is off, so nothing is checked automatically.', followOffLink: 'Turn on', followPaused: 'The daily check is not running, so nothing is checked automatically.',
+      notice_changed: 'Follow-up changed: {state}', notice_failed: 'Several checks in a row failed', notice_expired: 'Follow-up expired without an outcome', noticeMany: '{n} to-dos have news',
+      patrol: 'Daily check', patrolHelp: 'Once a day the AI checks every to-do with a follow-up. No change is only recorded; changes notify you. It only looks and records, and never submits or replies for you. Each run uses some tokens. Nothing runs while DSH is closed; the latest missed run happens on the next start.', patrolTime: 'Check at', patrolNext: 'Next {time}', patrolIsOff: 'Off', patrolIsPaused: 'Paused in automation tasks', patrolIsArchived: 'Its session is archived, so it no longer runs. Turning it on again uses a new session.', patrolCustom: 'The schedule was changed in automation tasks', patrolUnavailable: 'Scheduled tasks are not available in this DSH.', patrolFailed: 'Cannot read the daily check: {reason}',
     };
 
     const format = (template, params) =>
@@ -158,6 +170,8 @@ window.__ModuleLoader__.load({
     const weekdayOf = (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay();
     const mondayOf = (iso) => addDays(iso, -((weekdayOf(iso) + 6) % 7));
     const shortDate = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+
+    const yearDate = (iso, today) => (iso.slice(0, 4) === today.slice(0, 4) ? shortDate(iso) : `${iso.slice(0, 4)}/${shortDate(iso)}`);
 
     /** 页面宽 page 时，详情能用的宽度；放不下时至少给 DETAIL_MIN。 */
     const clampDetailWidth = (width, page) => {
@@ -183,6 +197,15 @@ window.__ModuleLoader__.load({
     /** 现在该弹的提醒：到点了、没超过补发时限、还没做完。 */
     const dueReminders = (tasks, now) => tasks.filter((task) => task.state === 'open' && task.status !== 'idea'
       && task.remindAt && task.remindAt <= now && now - task.remindAt < REMIND_WINDOW);
+
+    /** 该弹的全部通知：到点的提醒，加上跟进的变化、连续失败和到期。id 用来登记，两类互不冲突。 */
+    const dueNotices = (tasks, now) => [
+      ...dueReminders(tasks, now).map((task) => ({ id: task.key, at: task.remindAt, kind: 'remind', task })),
+      ...tasks.filter((task) => task.state === 'open' && task.follow?.notice
+        && task.follow.notice.at <= now && now - task.follow.notice.at < REMIND_WINDOW)
+        .map((task) => ({ id: `${task.key}@follow`, at: task.follow.notice.at, kind: task.follow.notice.kind, task })),
+    ];
+    const hasNews = (task, now) => task.state === 'open' && task.follow?.notice?.kind === 'changed' && now - task.follow.notice.at < CHANGED_WINDOW;
 
     const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
     const assetUrl = (ref, asset, commentId) => new URL(`${API}/asset?${new URLSearchParams({
@@ -375,7 +398,7 @@ window.__ModuleLoader__.load({
       let state = {
         data: null, fetchedAt: null, stale: false, error: null, errorKind: null, loading: false,
         settings: null, settingsError: null, pending: {}, toast: null, onboarding: null,
-        detailWidth: null, focus: null,
+        detailWidth: null, focus: null, patrol: null, patrolError: null,
       };
       const listeners = new Set();
       let timer = null;
@@ -549,6 +572,17 @@ window.__ModuleLoader__.load({
           }
           return state.settings;
         },
+        async loadPatrol() {
+          try {
+            set({ patrol: await api('/patrol'), patrolError: null });
+          } catch (error) {
+            set({ patrolError: error.message });
+          }
+        },
+        /** 出错抛给表单显示。 */
+        async savePatrol(body) {
+          set({ patrol: await api('/patrol', body), patrolError: null });
+        },
         /** 改设置：返回的新设置直接生效；出错抛给表单显示。 */
         async save(path, body) {
           try {
@@ -574,7 +608,7 @@ window.__ModuleLoader__.load({
     /** 系统通知只在桌面应用里发。 */
     function createReminder(store, ctx, t) {
       const handled = new Set();
-      const idOf = (task) => `${task.key}@${task.remindAt}`;
+      const idOf = (notice) => `${notice.id}@${notice.at}`;
       let busy = false;
       const available = () => window.location?.protocol === 'dsh-app:'
         && typeof window.Notification === 'function' && window.Notification.permission !== 'denied';
@@ -590,7 +624,8 @@ window.__ModuleLoader__.load({
         };
       }
 
-      const waiting = () => dueReminders(store.getSnapshot().data?.tasks ?? [], Date.now()).filter((task) => !handled.has(idOf(task)));
+      const waiting = () => dueNotices(store.getSnapshot().data?.tasks ?? [], Date.now()).filter((notice) => !handled.has(idOf(notice)));
+      const reasonOf = ({ kind, task }) => (kind === 'remind' ? t('remindTitle') : t(`notice_${kind}`, { state: task.follow.state ?? '' }));
 
       async function check() {
         if (busy || !available()) return;
@@ -604,14 +639,21 @@ window.__ModuleLoader__.load({
           await store.load(true);
           const due = waiting();
           if (!due.length) return;
-          const { claimed } = await api('/reminders/claim', { items: due.map((task) => ({ key: task.key, at: task.remindAt })) });
-          due.forEach((task) => handled.add(idOf(task)));
-          const mine = due.filter((task) => claimed.includes(task.key));
+          const { claimed } = await api('/reminders/claim', { items: due.map(({ id, at }) => ({ key: id, at })) });
+          due.forEach((notice) => handled.add(idOf(notice)));
+          const mine = due.filter((notice) => claimed.includes(notice.id));
           if (!mine.length) return;
           const projects = store.getSnapshot().data.projects;
           if (mine.length === 1) {
-            show(mine[0].title, `${t('remindTitle')} · ${projects.find((p) => p.id === mine[0].projectId)?.name ?? ''}`, { key: mine[0].key });
-          } else show(t('remindMany', { n: mine.length }), mine.map((task) => task.title).join('\n'), { view: 'today' });
+            const [{ task }] = mine;
+            show(task.title, `${reasonOf(mine[0])} · ${projects.find((p) => p.id === task.projectId)?.name ?? ''}`, { key: task.key });
+          } else if (mine.every((notice) => notice.kind === 'remind')) {
+            show(t('remindMany', { n: mine.length }), mine.map(({ task }) => task.title).join('\n'), { view: 'today' });
+          } else {
+            // 跟进的待办不一定在「今天」里，打开第一条有新情况的。
+            const first = mine.find((notice) => notice.kind !== 'remind');
+            show(t('noticeMany', { n: mine.length }), mine.map((notice) => `${notice.task.title}：${reasonOf(notice)}`).join('\n'), { key: first.task.key });
+          }
         } catch {
           // 这次没成，下一轮再试。
         } finally {
@@ -651,6 +693,7 @@ window.__ModuleLoader__.load({
       refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5', left: 'M15 6l-6 6 6 6',
       clip: 'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L14.5 7',
       bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+      follow: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
       repeat: 'M17 4l3 3-3 3M20 7H7a3 3 0 0 0-3 3v1M7 20l-3-3 3-3M4 17h13a3 3 0 0 0 3-3v-1',
     };
     const icon = (name, size = 16) => h('svg', {
@@ -775,6 +818,7 @@ window.__ModuleLoader__.load({
 .th .th-prop{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;margin-left:-8px;border-radius:7px;max-width:100%;text-align:left}
 .th .th-prop:hover:not(:disabled){background:var(--hover)}
 .th .th-prop.red{color:var(--red-text)}
+.th-props .th-help{margin:0 0 4px}
 .th-h{font-size:12px;font-weight:700;color:var(--dim);margin:22px 0 6px;display:flex;align-items:center;gap:8px}
 .th .th-h button{margin-left:auto;font-weight:400}
 .th-md h3{font-size:13.5px;margin:14px 0 6px}
@@ -880,6 +924,7 @@ window.__ModuleLoader__.load({
 .th-tr .th-body{min-width:140px;overflow-wrap:anywhere}
 .th-tr small{display:block;color:var(--dim);font-size:12px}
 .th .th-tr select.th-input{width:220px}
+.th .th-input.th-time{width:110px}
 .th-repos{max-height:280px;overflow:auto;margin-top:10px}
 .th .th-pick{width:100%;text-align:left;padding:9px 12px}
 .th .th-pick:hover{background:var(--hover)}
@@ -932,7 +977,7 @@ window.__ModuleLoader__.load({
         const diff = daysBetween(today, due);
         const text = diff === 0 ? t('today') : diff === 1 ? t('tomorrow') : diff === -1 ? t('yesterday')
           : diff > 1 && diff < 7 ? t('weekday', { w: weekdayName(due) })
-            : due.slice(0, 4) === today.slice(0, 4) ? shortDate(due) : `${due.slice(0, 4)}/${shortDate(due)}`;
+            : yearDate(due, today);
         return { text, tone: diff < 0 ? 'red' : diff === 0 ? 'today' : '' };
       }
 
@@ -1107,6 +1152,25 @@ window.__ModuleLoader__.load({
           time: { value, onSelect },
         }],
       });
+      const everyLabel = (every) => repeatText({ every, unit: 'day' }, t, weekdayNames());
+      /** 页面给常用频率；其他间隔和到期日由 AI 工具设置。 */
+      const followMenu = (follow, onSelect) => ({
+        title: t('follow'),
+        groups: [{
+          items: [{ label: t('followNone'), checked: !follow, onSelect: () => { if (follow) onSelect(null); } },
+            ...[...new Set([1, 3, 7, ...(follow ? [follow.every] : [])])].sort((a, b) => a - b).map((every) => ({
+              label: follow?.ended ? t('followResume', { every: everyLabel(every) }) : everyLabel(every),
+              checked: !follow?.ended && follow?.every === every,
+              onSelect: () => { if (follow?.ended || follow?.every !== every) onSelect({ every }); },
+            }))],
+        }],
+      });
+      const followSummary = (follow, today) => [
+        follow.state || t('followNoState'),
+        follow.last ? `${t('followLast', { date: yearDate(follow.last.at, today), result: t(`follow_${follow.last.result}`) })}${follow.last.reason ? `（${follow.last.reason}）` : ''}` : t('followNever'),
+        follow.ended ? t(`followEnd_${follow.ended}`) : t('followNext', { date: yearDate(follow.next, today) }),
+        follow.until && !follow.ended ? t('followUntil', { date: yearDate(follow.until, today) }) : '',
+      ].filter(Boolean).join(' · ');
       const choiceMenu = (title, options, value, onSelect) => ({
         title,
         groups: [{ items: options.map(([id, label]) => ({ label, checked: id === value, onSelect: () => onSelect(id) })) }],
@@ -1231,6 +1295,8 @@ window.__ModuleLoader__.load({
           total ? h('span', null, icon('steps', 12), `${done}/${total}`) : null,
           task.repeat && isOpen(task) ? h('span', { title: repeatLabel(task.repeat) }, icon('repeat', 12), repeatLabel(task.repeat)) : null,
           task.remind && isOpen(task) ? h('span', { title: t('remind') }, icon('bell', 12), task.remind) : null,
+          hasNews(task, Date.now()) ? h('span', { className: 'th-tag green' }, t('followChanged')) : null,
+          task.follow && isOpen(task) ? h('span', { title: `${t('follow')}：${followSummary(task.follow, state.data.today)}` }, icon('follow', 12), task.follow.state || everyLabel(task.follow.every)) : null,
           task.by ? h('span', null, t(`by_${task.by}`)) : null);
       }
 
@@ -1310,6 +1376,8 @@ window.__ModuleLoader__.load({
           due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
           task.checklist.total ? h('span', null, icon('steps', 12), `${task.checklist.done}/${task.checklist.total}`) : null,
           task.repeat && isOpen(task) ? h('span', { title: repeatLabel(task.repeat) }, icon('repeat', 12)) : null,
+          hasNews(task, Date.now()) ? h('span', { className: 'th-tag green' }, t('followChanged')) : null,
+          task.follow && isOpen(task) ? h('span', { title: `${t('follow')}：${followSummary(task.follow, state.data.today)}` }, icon('follow', 12)) : null,
           task.priority === 'P0' || task.priority === 'P1' ? h('span', { className: 'th-tag orange' }, task.priority) : null),
         h('button', {
           type: 'button', className: 'th-ib th-move', disabled: locked, title: t('move'), 'aria-label': `${t('move')}：${task.title}`,
@@ -1572,7 +1640,7 @@ window.__ModuleLoader__.load({
         }, h('img', { src: image.url, alt: image.name }));
       }
 
-      function Detail({ task, state, onClose, autoFocus }) {
+      function Detail({ task, state, onClose, autoFocus, goSettings }) {
         const menu = useContext(MenuContext);
         const [detail, setDetail] = useState(null);
         const [error, setError] = useState(null);
@@ -1589,6 +1657,8 @@ window.__ModuleLoader__.load({
           else store.drafts.set(task.key, { body: bodyDraft, note, base: baseBody.current });
         }, [bodyDraft, note]);
         useEffect(() => { if (autoFocus) panel.current?.focus(); }, []);
+        const following = isOpen(task) && !!task.follow && !task.follow.ended;
+        useEffect(() => { if (following) void store.loadPatrol(); }, [following]);
         const [clash, setClash] = useState(false);
         const [checks, setChecks] = useState({});
         useEffect(() => {
@@ -1751,6 +1821,9 @@ window.__ModuleLoader__.load({
                 { icon: 'cal', tone: due.tone === 'red' && open ? 'red' : '' })),
               prop(t('repeat'), pickProp(task.repeat ? repeatLabel(task.repeat) : task.due ? t('repeatNone') : t('repeatNeedDate'),
                 () => repeatMenu(task, (repeat) => change(current, { repeat }), () => skipOnce(current)), { icon: 'repeat', disabled: !open || !task.due })),
+              prop(t('follow'), pickProp(task.follow ? everyLabel(task.follow.every) : t(task.repeat ? 'followNoRepeat' : 'followNone'),
+                () => followMenu(task.follow, (follow) => change(current, { follow })), { icon: 'follow', disabled: !open || !!task.repeat })),
+              task.follow ? prop('', h('small', { className: 'th-help' }, followSummary(task.follow, state.data.today))) : null,
               prop(t('remind'), pickProp(task.remind ?? (task.due ? t('remindNone') : t('repeatNeedDate')),
                 () => remindMenu(task.remind, (remind) => change(current, { remind })), { icon: 'bell', disabled: !open || !task.due })),
               prop(t('priority'), pickProp(task.priority || t('none'),
@@ -1759,6 +1832,10 @@ window.__ModuleLoader__.load({
                 () => choiceMenu(t('plan'), [[null, t('noPlan')], ...plans.map((p) => [p.id, p.title])], task.plan?.id ?? null, (id) => change(current, { planId: id })))),
               prop(t('actor'), pickProp(t(`by_${task.by || 'none'}`),
                 () => choiceMenu(t('actor'), [['', t('by_none')], ['me', t('by_me')], ['ai', t('by_ai')], ['both', t('by_both')]], task.by, (by) => change(current, { by: by || null }))))),
+            following && state.patrol && state.patrol.state !== 'on' ? h('div', { className: 'th-banner', role: 'status' }, icon('warn', 14),
+              h('span', null, t(state.patrol.state === 'off' ? 'followOff' : 'followPaused')),
+              h('button', { type: 'button', className: 'th-btn small', onClick: goSettings }, t('followOffLink'))) : null,
+            following && detail && !/^#{1,6}\s+(跟进|Follow[- ]?up)\s*$/im.test(detail.body) ? h('small', { className: 'th-help' }, t('followHow')) : null,
             error ? h('div', { className: 'th-banner error', role: 'alert' }, h('span', null, error),
               h('button', { type: 'button', className: 'th-btn small', onClick: () => setAttempt((n) => n + 1) }, t('retry'))) : null,
             !detail ? (error ? null : h('div', { className: 'th-skel', 'aria-label': t('loading') })) : h(Fragment, null,
@@ -2194,7 +2271,7 @@ window.__ModuleLoader__.load({
               content)),
             h(FloatBar, { state, ui })),
           task ? h('div', { className: 'th-scrim detail', ref: scrimRef, onClick: closeDetail }) : null,
-          task ? h(Detail, { key: task.key, task, state, onClose: closeDetail, autoFocus: focusDetail.current }) : null);
+          task ? h(Detail, { key: task.key, task, state, onClose: closeDetail, autoFocus: focusDetail.current, goSettings }) : null);
       }
 
       // ------------------------------------------------------------ 引导和设置共用
@@ -2521,6 +2598,39 @@ window.__ModuleLoader__.load({
           h(ErrorText, { text: task.error }));
       }
 
+      function PatrolSettings({ state }) {
+        const { patrol, patrolError } = state;
+        const task = useTask();
+        const [time, setTime] = useState(null);
+        useEffect(() => { void store.loadPatrol(); }, []);
+        const heading = h('div', { className: 'th-set-h' }, h('span', null, t('patrol')));
+        if (!patrol) return h(Fragment, null, heading, patrolError ? h(ErrorText, { text: t('patrolFailed', { reason: patrolError }) }) : h('div', { className: 'th-skel' }));
+        const on = patrol.state === 'on';
+        const value = time ?? patrol.time ?? '';
+        const ready = /^\d\d:\d\d$/.test(value);
+        const status = !patrol.available ? t('patrolUnavailable') : patrol.state === 'archived' ? t('patrolIsArchived')
+          : patrol.state === 'paused' ? t('patrolIsPaused') : !on ? t('patrolIsOff')
+            : [patrol.next ? t('patrolNext', { time: new Date(patrol.next).toLocaleString() }) : '', patrol.time ? '' : t('patrolCustom')].filter(Boolean).join(' · ');
+        const save = (body) => task.run(async () => { await store.savePatrol(body); setTime(null); });
+        return h(Fragment, null, heading,
+          h('p', { className: 'th-help' }, t('patrolHelp')),
+          h('div', { className: 'th-table' }, h('div', { className: 'th-tr' }, icon('follow'),
+            h('div', { className: 'th-body' }, t('patrol'), h('small', null, status)),
+            h('input', {
+              type: 'time', className: 'th-input th-time', 'aria-label': t('patrolTime'), value, disabled: task.busy || !patrol.available,
+              onChange: (e) => setTime(e.target.value),
+            }),
+            on && time !== null && time !== patrol.time ? h('button', {
+              type: 'button', className: 'th-btn small', disabled: task.busy || !ready, onClick: () => save({ enabled: true, time }),
+            }, t('save')) : null,
+            h('button', {
+              type: 'button', className: 'th-switch', role: 'switch', 'aria-checked': on, 'aria-label': t('patrol'),
+              disabled: task.busy || !patrol.available,
+              onClick: () => save(on ? { enabled: false } : { enabled: true, ...(ready ? { time: value } : {}) }),
+            }))),
+          h(ErrorText, { text: task.error || (patrolError ? t('patrolFailed', { reason: patrolError }) : null) }));
+      }
+
       function Settings({ state, onBack }) {
         const { settings } = state;
         const [adding, setAdding] = useState(null); // 'server' | 'project' | 'inbox'
@@ -2601,6 +2711,8 @@ window.__ModuleLoader__.load({
             onClick: () => store.toast(t(reminder.test())),
           }, icon('bell', 13), t('remindTest'))),
 
+          h(PatrolSettings, { state }),
+
           heading(t('preferences')),
           h(Field, { label: t('timeZone'), help: h('small', null, t('zoneHelp')) }, h('select', {
             className: 'th-input', value: settings.preferences.timeZone ?? '', disabled: task.busy,
@@ -2679,7 +2791,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace', 'layout'],
-      _test: { createReminder, dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
+      _test: { createReminder, dueReminders, dueNotices, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));

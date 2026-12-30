@@ -465,3 +465,135 @@ test('批量完成里的重复待办：返回下次日期，可撤销', async ()
   await service.act({ ...ref, action: 'undoRoll', token: result.rolled[0].undo });
   assert.equal(issue().body, before);
 });
+
+/** 建一条每天跟进的待办，时钟固定在北京时间 2027-01-01 中午。 */
+async function following(input = {}) {
+  const { app } = await configure();
+  clock = Date.parse('2027-01-01T04:00:00Z') - Date.now();
+  await service.setPreferences({ revision: (await service.getSettings()).revision, timeZone: 'Asia/Shanghai' });
+  const { task } = await service.act({ action: 'create', projectId: app, input: {
+    title: '平台申诉', body: '说明\n\n## 跟进\n- 查邮件', follow: { every: 1, state: '审核中' }, ...input,
+  } });
+  const ref = { projectId: app, number: task.number };
+  return {
+    app, ref, task,
+    issue: () => fake.repos.get('me/bookkeeping').issues.get(task.number),
+    comments: async () => (await service.detail(app, task.number)).comments,
+    record: (extra) => service.act({ ...ref, action: 'followed', ...extra }),
+  };
+}
+
+test('跟进：没变化不写备注，有变化写一条，重复提交不多写', async () => {
+  const { ref, task, issue, comments, record } = await following();
+  assert.deepEqual(task.follow, { every: 1, next: '2027-01-01', state: '审核中' }, '没有日期也能跟进');
+  assert.deepEqual((await service.overview({ fresh: true })).data.follow.due, [task.key]);
+  const same = await record({ result: 'same' });
+  assert.deepEqual([same.task.follow.last, same.task.follow.next], [{ at: '2027-01-01', result: 'same' }, '2027-01-02']);
+  assert.equal((await comments()).length, 0);
+  assert.deepEqual((await service.overview({ fresh: true })).data.follow, { due: [], changed: [] });
+
+  clock += 24 * 3_600_000;
+  const change = { result: 'changed', state: '要求补材料', text: '原文：请补充营业执照。' };
+  const changed = await record(change);
+  assert.deepEqual(changed.followed, { duplicate: false, warning: null });
+  assert.equal((await record(change)).followed.duplicate, true);
+  const notes = await comments();
+  assert.deepEqual([notes.length, notes[0].ai, notes[0].body], [1, true, '跟进：审核中 → 要求补材料\n\n原文：请补充营业执照。']);
+  assert.deepEqual((await service.overview({ fresh: true })).data.follow.changed, [task.key]);
+  assert.match(issue().body, /^说明\n\n## 跟进\n- 查邮件\n\n<!-- todo-hub:meta /);
+
+  await service.act({ ...ref, action: 'done' });
+  await assert.rejects(record({ result: 'same' }), /已完成/);
+  assert.deepEqual((await service.overview({ fresh: true })).data.follow, { due: [], changed: [] });
+});
+
+test('跟进：清日期、改正文都保留；和重复互斥；取消后标记去掉', async () => {
+  const { ref, issue } = await following({ due: '2027-01-13', remind: '10:00' });
+  const update = async (changes) => (await service.act({ ...ref, action: 'update', changes })).task;
+  const cleared = await update({ due: null });
+  assert.deepEqual([cleared.due, cleared.remind, cleared.follow.state], [null, null, '审核中']);
+  assert.equal((await update({ body: '新正文' })).follow.every, 1);
+  await assert.rejects(update({ due: '2027-01-05', repeat: { unit: 'day' } }), /只能选一个/);
+  assert.equal((await update({ follow: { every: 3 } })).follow.state, '审核中');
+  assert.equal((await update({ follow: null })).follow, null);
+  assert.equal(issue().body, '新正文');
+  await assert.rejects(service.act({ ...ref, action: 'followed', result: 'same' }), /没有设置跟进/);
+  await update({ due: '2027-01-05', repeat: { unit: 'day' } });
+  await assert.rejects(update({ follow: { every: 1 } }), /只能选一个/);
+});
+
+test('跟进：备注失败给出原文，版本冲突不写入', async () => {
+  const { issue, record } = await following();
+  fake.fail = /POST .*comments/;
+  const result = await record({ result: 'changed', state: '已通过', text: '账号恢复', final: true });
+  assert.match(result.followed.warning, /没有写上.*审核中 → 已通过\n\n账号恢复/s);
+  assert.equal(result.task.follow.ended, 'final');
+  fake.fail = null;
+
+  const other = await service.act({ action: 'create', projectId: result.task.projectId, input: { title: '另一条', follow: { every: 1 } } });
+  const target = fake.repos.get('me/bookkeeping').issues.get(other.task.number);
+  const before = target.body;
+  // 读完之后、写之前，别处改了正文。
+  Object.defineProperty(target, 'content_version', { get: (() => { let n = 0; return () => (n += 1); })(), set() {}, enumerable: true, configurable: true });
+  await assert.rejects(service.act({ projectId: result.task.projectId, number: other.task.number, action: 'followed', result: 'same' }), { kind: 'conflict' });
+  assert.equal(target.body, before);
+  assert.ok(issue().body.includes('final'));
+});
+
+test('AI 工具：巡查读到查法和步骤，记录结果；断网不用旧数据', async () => {
+  const states = { state: 'off' };
+  service = build({ patrol: { status: async () => states, retime: async () => {}, set: async () => states } });
+  const { task } = await following();
+  const [read, write] = createTools(service, () => folder);
+  const run = async (tool, args) => (await tool.execute(args, {})).text;
+  const created = await run(write, { action: 'create', title: '接口审核', follow_every: 2, follow_until: '2027-01-16' });
+  assert.match(created, /跟进：每 2 天，还没有状态，还没查过，下次 2027-01-01，到 2027-01-16 为止/);
+  assert.match(created, /每日巡查没有打开/);
+  states.state = 'on';
+  const number = Number(/#(\d+)/.exec(created)[1]);
+  assert.doesNotMatch(await run(write, { action: 'edit', number, follow_state: '排队中' }), /巡查没有打开/);
+
+  const todo = await run(read, { view: 'follow' });
+  assert.match(todo, /巡查步骤/);
+  assert.match(todo, /今天要查（2）/);
+  assert.match(todo, /project：me\/bookkeeping\n去哪查：\n- 查邮件/);
+  assert.match(todo, /没有「## 跟进」一节/);
+  await assert.rejects(run(write, { action: 'followed', number }), /result/);
+  assert.match(await run(write, { action: 'followed', number, result: 'failed', body: '要登录' }), /已记录[\s\S]*没查成（要登录）/);
+  assert.match(await run(write, { action: 'followed', number: task.number, result: 'changed', follow_state: '已通过', final: true }), /已有结果，停止跟进/);
+  assert.match(await run(write, { action: 'followed', number: task.number, result: 'changed', follow_state: '已通过', final: true }), /没有重复写/);
+  const later = await run(read, { view: 'follow' });
+  assert.match(later, /今天没有要查的[\s\S]*今天不用查（2）/);
+  assert.doesNotMatch(later, /巡查步骤/);
+  assert.match(await run(read, {}), /跟进有变化（1）\n- #\d+ 平台申诉/);
+  assert.doesNotMatch(await run(write, { action: 'edit', number, follow_every: 0 }), /跟进/);
+
+  fake.fail = /GET /;
+  await assert.rejects(run(read, { view: 'follow' }), /不能巡查/);
+});
+
+test('AI 工具：清单能按方案筛选', async () => {
+  await configure();
+  const [read] = createTools(service, () => folder);
+  const run = async (args) => (await read.execute({ view: 'list', ...args }, {})).text;
+  assert.match(await run({ plan: '1.0 上线' }), /^5 条/);
+  assert.match(await run({ plan: '1.0 上线', status: 'all' }), /^6 条/);
+  await assert.rejects(run({ plan: '没有的' }), /没有方案/);
+});
+
+test('巡查接口：只认持有者，时区变化时一起调整', async () => {
+  const calls = [];
+  service = build({ patrol: {
+    status: async () => ({ available: true, state: 'off', time: '08:45', next: null }),
+    set: async (input) => { calls.push(input); return { available: true, state: 'on', time: '08:45', next: null }; },
+    retime: async (zone) => { calls.push(zone); throw new Error('不影响保存时区'); },
+  } });
+  const { revision } = await configure();
+  await service.setPreferences({ revision, timeZone: 'UTC' });
+  const handler = createHandler({ service });
+  const url = `${API_PREFIX}/patrol`;
+  assert.equal((await request(handler, { url, owner: false })).status, 403);
+  assert.equal((await request(handler, { url })).body.state, 'off');
+  assert.equal((await request(handler, { method: 'POST', url, body: JSON.stringify({ enabled: true, time: '09:10' }) })).body.state, 'on');
+  assert.deepEqual(calls, ['UTC', { enabled: true, time: '09:10', timeZone: 'UTC' }]);
+});

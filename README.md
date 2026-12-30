@@ -6,6 +6,7 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 
 - DSH `^0.4.0-rc.1`
 - 一个 Gitea 或 Forgejo 服务器和访问令牌（Forgejo 按兼容接口实现，未实测）
+- 每日巡查需要 DSH 的定时任务；没有时其他功能照常
 
 不需要 Python、`tea` 或任何 skill。
 
@@ -32,18 +33,26 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 | 服务器、项目、时区 | `$DSH_HOME/storages/dsh-todo-hub/settings.json` |
 | 访问令牌 | DSH 凭据库 |
 | 附件 | Gitea 工单附件 |
-| 重复规则和提醒时间 | 工单正文最后一行的隐藏标记 `<!-- todo-hub:meta {…} -->` |
+| 重复规则、提醒时间和跟进 | 工单正文最后一行的隐藏标记 `<!-- todo-hub:meta {…} -->` |
 | 已经弹过的提醒 | `$DSH_HOME/storages/dsh-todo-hub/reminded.json` |
+| 每日巡查对应的定时任务编号 | `$DSH_HOME/storages/dsh-todo-hub/patrol.json` |
 | 上次读到的总览（离线用） | `$DSH_HOME/storages/dsh-todo-hub/overview.json` |
 
-卸载插件不会删除以上任何内容。
+卸载插件不会删除以上任何内容。每日巡查的定时任务也会留下，卸载前先在设置里关掉。
 
 ## AI 工具
 
-- `todo_hub_read`：今天、列表、详情、方案、项目。
-- `todo_hub_write`：新建、编辑、改状态、勾选、备注、写结果、完成、跳过、重开、设重复和提醒、管理方案。
+- `todo_hub_read`：今天、列表、详情、方案、项目、今天要跟进的。
+- `todo_hub_write`：新建、编辑、改状态、勾选、备注、写结果、完成、跳过、重开、设重复、提醒和跟进、记跟进结果、管理方案。
 
-没指定项目时按会话目录判断。服务器、令牌和准备仓库只能在页面上操作。
+没指定项目时按会话目录判断。服务器、令牌、准备仓库和每日巡查开关只能在页面上操作。
+
+## 跟进和每日巡查
+
+- 正文写一节 `## 跟进`，说明去哪查、什么算变化；频率、到期日和当前状态存在隐藏标记里。
+- 巡查任务的指令只有一句「读 `view=follow` 并照做」，步骤写在 `lib/patrol.js`，升级插件就会更新。
+- 下次日期、失败次数和到期由 `lib/follow.js` 计算，AI 只报结果：没变化、有变化、没查成。
+- 巡查只查和记录，不提交、不回复、不标完成。能查什么取决于会话里有哪些工具，例如查邮件要有邮件工具。
 
 ## 结构
 
@@ -52,6 +61,8 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
                 ├─ lib/service.js ─ lib/providers/gitea.js ─ Gitea
 AI  lib/tools.js ┘        ├─ lib/board.js（今天分组、方案进度）
                           ├─ lib/repeat.js（重复规则和隐藏标记）
+                          ├─ lib/follow.js（跟进规则）
+                          ├─ lib/patrol.js（每日巡查，调用 DSH 定时任务）
                           └─ lib/settings.js（配置）
 ```
 

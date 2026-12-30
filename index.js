@@ -2,6 +2,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { API_PREFIX, createHandler } from './lib/http.js';
+import { createPatrol } from './lib/patrol.js';
 import { createService } from './lib/service.js';
 import { createSettings } from './lib/settings.js';
 import { createTools } from './lib/tools.js';
@@ -18,6 +19,12 @@ export function apply(ctx) {
     cacheFile: join(folder, 'overview.json'),
     layoutFile: join(folder, 'layout.json'),
     remindedFile: join(folder, 'reminded.json'),
+    // 定时服务可有可无，用到时再取。
+    patrol: createPatrol({
+      file: join(folder, 'patrol.json'),
+      schedule: () => ctx.get('schedule'),
+      archived: (id) => ctx.workspaceRegistry.archivedSessionIds?.includes(id) ?? false,
+    }),
     // 令牌只放 DSH 凭据库。
     tokens: {
       get: async (id) => (await ctx.credentials.readRecord(key(id)))?.key ?? null,

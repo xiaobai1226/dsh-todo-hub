@@ -6,7 +6,7 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { createReminder, dueReminders, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
+const { createReminder, dueReminders, dueNotices, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
@@ -117,6 +117,42 @@ test('提醒：到点才弹，超过 24 小时、做完的和想法不弹', () =
     task(6, { remindAt: now - 1000, status: 'idea' }), task(7, { remindAt: null }),
   ];
   assert.deepEqual(dueReminders(list, now).map((t) => t.number), [1, 3]);
+});
+
+test('跟进通知：变化、连续失败和到期都弹，登记的键和提醒分开', () => {
+  const now = Date.parse('2027-01-01T09:00:10+08:00');
+  const follow = (kind, ago) => ({ every: 1, next: '2027-01-02', state: '已通过', notice: { at: now - ago, kind } });
+  const list = [
+    task(1, { remindAt: now - 1000, follow: follow('changed', 1000) }), task(2, { follow: follow('failed', 1000) }),
+    task(3, { follow: follow('expired', 25 * 3_600_000) }), task(4, { follow: follow('changed', 1000), state: 'closed' }),
+    task(5, { follow: { every: 1, next: '2027-01-02' } }), task(6, { status: 'idea', follow: follow('expired', 0) }),
+  ];
+  assert.deepEqual(dueNotices(list, now).map((n) => [n.id, n.kind]), [['p#1', 'remind'], ['p#1@follow', 'changed'], ['p#2@follow', 'failed'], ['p#6@follow', 'expired']]);
+});
+
+test('跟进通知：内容写明新状态，点击打开那一条', async (t) => {
+  const shown = [];
+  Object.assign(window, {
+    location: { protocol: 'dsh-app:' }, focus: () => {},
+    Notification: class { static permission = 'granted'; constructor(title, options) { Object.assign(this, { title, body: options.body }); shown.push(this); } close() {} },
+  });
+  globalThis.document = { baseURI: 'dsh-app://app/' };
+  t.mock.method(globalThis, 'fetch', async (url, init) => ({ ok: true, json: async () => ({ claimed: JSON.parse(init.body).items.map((i) => i.key) }) }));
+  const notice = { at: Date.now() - 1000, kind: 'changed' };
+  const state = {
+    fetchedAt: Date.now(), focus: null,
+    data: { projects: [{ id: 'p', name: '工作' }], tasks: [task(1, { follow: { every: 1, next: '2027-01-02', state: '已通过', notice } })] },
+  };
+  const store = { getSnapshot: () => state, load: async () => {}, set: (patch) => Object.assign(state, patch) };
+  const zh = (key, params) => format(messages.zh[key], params);
+  const run = async () => { createReminder(store, { layout: { selectPanel: () => {} } }, zh).start()(); await new Promise((resolve) => setTimeout(resolve, 20)); };
+  await run();
+  assert.deepEqual([shown[0].title, shown[0].body], ['任务 1', '跟进有变化：已通过 · 工作']);
+  state.data.tasks.push(task(2, { remindAt: Date.now() - 1000 }));
+  await run();
+  assert.deepEqual([shown[1].title, shown[1].body], ['2 条待办有新情况', '任务 2：待办提醒\n任务 1：跟进有变化：已通过']);
+  shown[1].onclick();
+  assert.deepEqual(state.focus, { key: 'p#1' });
 });
 
 test('提醒：登记到的才弹，只弹一次，点击打开那一条', async (t) => {
