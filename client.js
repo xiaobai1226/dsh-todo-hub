@@ -726,6 +726,7 @@ window.__ModuleLoader__.load({
 .th-item .n.red{color:var(--red-text);font-weight:600}
 .th-nav-head{display:flex;align-items:center;padding:18px 8px 4px;font-size:11px;font-weight:600;color:var(--dim)}
 .th-nav-head button{margin-left:auto;color:var(--dim);border-radius:6px;padding:2px}
+.th .th-nav-head button:hover{background:var(--hover);color:var(--fg)}
 .th-nav-foot{margin-top:auto;padding-top:12px}
 .th-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .th-head{padding:20px 28px 0}
@@ -737,10 +738,11 @@ window.__ModuleLoader__.load({
 .th-sub{font-size:12px;color:var(--dim);margin-top:2px}
 .th-spacer{flex:1}
 .th .th-ib{height:30px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:0 8px;color:var(--fg2);font-size:12.5px;white-space:nowrap}
-.th .th-ib:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.th .th-ib:hover:not(:disabled):not(.on){background:var(--hover);color:var(--fg)}
 .th .th-ib.on{background:var(--sel);color:var(--fg)}
 .th-seg{display:flex;border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px}
 .th .th-seg button{padding:2px 10px;border-radius:6px;font-size:12.5px;color:var(--dim)}
+.th .th-seg button:hover{background:var(--hover);color:var(--fg)}
 .th .th-seg button[aria-pressed=true]{background:var(--sel);color:var(--fg);font-weight:600}
 .th-search{display:flex;align-items:center;gap:6px;height:30px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;color:var(--dim);width:170px}
 .th .th-search input{border:0;background:none;width:100%;font-size:12.5px;padding:0;min-width:0}
@@ -770,7 +772,7 @@ window.__ModuleLoader__.load({
 .th .th-check{width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;color:transparent;flex:none;position:relative;transition:background-color .15s}
 .th .th-check::before{content:'';position:absolute;inset:-6px}
 .th .th-check.high{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
-.th .th-check:hover:not(:disabled){color:var(--dim)}
+.th .th-check:hover:not(:disabled):not(.done){color:var(--dim)}
 .th .th-check.done{background:var(--success);border-color:var(--success);color:var(--bg)}
 .th-box{width:16px;height:16px;margin-top:2px;border-radius:5px;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;flex:none;color:transparent}
 .th-box.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
@@ -856,9 +858,9 @@ window.__ModuleLoader__.load({
 .th .th-ta:focus{border-color:var(--fg2)}
 .th-dfoot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line2);align-items:center}
 .th .th-btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);border-radius:9px;padding:0 14px;font-size:13px;background:var(--card);white-space:nowrap}
-.th .th-btn:hover:not(:disabled){background:var(--hover)}
+.th .th-btn:hover:not(:disabled){background:color-mix(in srgb,var(--fg) 5%,var(--card))}
 .th .th-btn.primary{background:var(--dsw-alias-button-primary-fill,var(--brand));color:var(--on-brand);border-color:transparent;font-weight:600}
-.th .th-btn.primary:hover:not(:disabled){filter:brightness(1.15)}
+.th .th-btn.primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,color-mix(in srgb,var(--fg) 82%,var(--bg)))}
 .th .th-btn.small{height:26px;font-size:12px;padding:0 9px}
 .th .th-btn.danger{color:var(--red-text)}
 .th-actions{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}
@@ -874,6 +876,7 @@ window.__ModuleLoader__.load({
 .th-card.pending{opacity:.5}
 .th-card .th-meta{margin-top:6px;gap:8px}
 .th .th-card .th-move{position:absolute;right:4px;bottom:4px;height:24px;min-width:24px;background:var(--pop);opacity:0}
+.th .th-card .th-move:hover:not(:disabled){background:color-mix(in srgb,var(--fg) 5%,var(--pop))}
 .th .th-card:hover .th-move,.th .th-card:focus-within .th-move{opacity:1}
 .th-float{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--brand);color:var(--on-brand);border-radius:12px;box-shadow:var(--shadow);padding:6px 8px 6px 16px;display:flex;gap:4px;align-items:center;font-size:13px;width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap}
 .th-float>span{min-width:0;overflow-wrap:anywhere;margin-right:6px}
@@ -881,6 +884,8 @@ window.__ModuleLoader__.load({
 .th .th-float button:hover:not(:disabled){background:color-mix(in srgb,var(--on-brand) 16%,transparent)}
 .th .th-float :focus-visible{outline-color:var(--on-brand)}
 .th-float.error{background:var(--pop);color:var(--red-text);border:1px solid var(--error)}
+.th .th-float.error button:hover:not(:disabled){background:color-mix(in srgb,var(--error) 10%,transparent)}
+.th .th-float.error :focus-visible{outline-color:var(--error)}
 .th-menu{position:absolute;z-index:60;background:var(--pop);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);padding:4px;min-width:176px;max-width:280px;max-height:320px;overflow:auto}
 .th-menu{max-height:min(460px,calc(100% - 16px))}
 .th .th-menu button{display:flex;width:100%;align-items:center;gap:8px;padding:5px 10px;border-radius:6px;font-size:13px;text-align:left}
@@ -897,7 +902,7 @@ window.__ModuleLoader__.load({
 .th .th-datefield input{flex:1;min-width:0;width:auto;margin:0}
 .th .th-menu .th-datefield button{width:auto;flex:none;border:1px solid var(--line2);height:30px}
 .th .th-plan{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-radius:12px;padding:16px;margin-top:12px;background:var(--card)}
-.th .th-plan:hover{border-color:var(--fg2)}
+.th button.th-plan:hover{border-color:var(--fg2)}
 .th-planhead{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;flex-wrap:wrap}
 .th-planhead small{font-weight:400;font-size:12px;color:var(--dim);margin-left:auto}
 .th-bar{display:block;height:6px;border-radius:9px;background:var(--sel);margin:12px 0 8px;overflow:hidden}
