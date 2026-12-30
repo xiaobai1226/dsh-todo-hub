@@ -3,7 +3,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { createPatrol, DEFAULT_TIME } from '../lib/patrol.js';
+import { BRIEF, createDaily, PATROL } from '../lib/daily.js';
+
+const DEFAULT_TIME = PATROL.defaultTime;
+const createPatrol = (options) => createDaily({ spec: PATROL, ...options });
 
 /** 只实现用到的定时服务接口，时间格式与 DSH 一致。 */
 function fakeSchedule(exists = () => true) {
@@ -29,6 +32,14 @@ function fakeSchedule(exists = () => true) {
       return entry;
     },
     view: async ({ id: key }) => tasks.get(key) ?? { id: key, code: 'schedule_not_found' },
+    async run({ id: key }) {
+      const entry = tasks.get(key);
+      if (!entry) return { id: key, code: 'schedule_not_found' };
+      if (entry.executionActive) return { id: key, code: 'schedule_execution_pending' };
+      entry.executionActive = true;
+      entry.lastDelivery = { deliveredAt: '2027-01-01T03:00:00.000Z', targetSessionId: entry.target.sessionId };
+      return entry;
+    },
     async edit({ id: key, action, patch }) {
       const entry = tasks.get(key);
       if (!entry) return { id: key, code: 'schedule_not_found' };
@@ -68,12 +79,13 @@ afterEach(() => rm(folder, { recursive: true, force: true }));
 const only = () => [...service.tasks.values()][0];
 
 test('打开建一个任务，重复打开不多建，关闭删除', async () => {
-  assert.deepEqual(await patrol.status(), { available: true, state: 'off', time: DEFAULT_TIME, next: null });
+  const idle = { next: null, running: false, session: null, lastRun: null };
+  assert.deepEqual(await patrol.status(), { available: true, state: 'off', time: DEFAULT_TIME, ...idle });
   await Promise.all([patrol.set({ enabled: true, timeZone: zone }), patrol.set({ enabled: true, timeZone: zone })]);
   assert.equal(service.tasks.size, 1);
   assert.deepEqual([only().time, only().timeZone, only().target.kind], ['08:45:00.000', zone, 'new_once']);
   assert.match(only().prompt, /view=follow/);
-  assert.deepEqual(await patrol.status(), { available: true, state: 'on', time: '08:45', next: '2027-01-02T00:45:00.000Z' });
+  assert.deepEqual(await patrol.status(), { available: true, state: 'on', time: '08:45', ...idle, next: '2027-01-02T00:45:00.000Z' });
   assert.equal(JSON.parse(await readFile(join(folder, 'sub', 'patrol.json'), 'utf8')).id, only().id);
   assert.equal((await patrol.set({ enabled: false, timeZone: zone })).state, 'off');
   assert.equal(service.tasks.size, 0);
@@ -180,6 +192,7 @@ test('没有定时服务时说明原因；编号存不下时撤掉任务', async
   const none = createPatrol({ file: join(folder, 'x.json'), schedule: () => undefined });
   assert.equal((await none.status()).available, false);
   await assert.rejects(none.set({ enabled: true, timeZone: zone }), /没有启用定时任务/);
+  await assert.rejects(none.run(), /没有启用定时任务/);
   await none.retime(zone);
   // 父路径是文件，目录建不出来。
   await patrol.set({ enabled: true, timeZone: zone });
@@ -187,4 +200,25 @@ test('没有定时服务时说明原因；编号存不下时撤掉任务', async
   const broken = createPatrol({ file: join(folder, 'sub', 'patrol.json', 'y.json'), schedule: () => other });
   await assert.rejects(broken.set({ enabled: true, timeZone: zone }), /没能保存/);
   assert.equal(other.tasks.size, 0);
+});
+
+test('马上做一次：没打开、会话归档和正在进行都说清楚', async () => {
+  await assert.rejects(patrol.run(), /还没有打开/);
+  await turnOn();
+  const running = await patrol.run();
+  assert.deepEqual([running.running, running.session, running.lastRun], [true, only().target.sessionId, '2027-01-01T03:00:00.000Z']);
+  await assert.rejects(patrol.run(), { kind: 'conflict' });
+  delete only().executionActive;
+  archive();
+  await assert.rejects(patrol.run(), /已归档/);
+});
+
+test('巡查和简报是两个任务，互不影响', async () => {
+  const brief = createDaily({ spec: BRIEF, file: join(folder, 'brief-task.json'), schedule: () => service, workspaces: () => spaces });
+  await turnOn();
+  await brief.set({ enabled: true, timeZone: zone });
+  assert.deepEqual([...service.tasks.values()].map((t) => [t.title, t.time]), [['巡查外部进度', '08:45:00.000'], ['生成今日简报', '09:00:00.000']]);
+  assert.match([...service.tasks.values()][1].prompt, /view=brief/);
+  await patrol.set({ enabled: false, timeZone: zone });
+  assert.equal((await brief.status()).state, 'on');
 });

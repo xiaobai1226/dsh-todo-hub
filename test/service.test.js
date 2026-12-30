@@ -542,7 +542,8 @@ test('跟进：备注失败给出原文，版本冲突不写入', async () => {
 
 test('AI 工具：巡查读到查法和步骤，记录结果；断网不用旧数据', async () => {
   const states = { state: 'off' };
-  service = build({ patrol: { status: async () => states, retime: async () => {}, set: async () => states } });
+  const task_ = { status: async () => states, retime: async () => {}, set: async () => states };
+  service = build({ daily: { patrol: task_, brief: task_ } });
   const { task } = await following();
   const [read, write] = createTools(service, () => folder);
   const run = async (tool, args) => (await tool.execute(args, {})).text;
@@ -562,6 +563,9 @@ test('AI 工具：巡查读到查法和步骤，记录结果；断网不用旧�
   assert.match(await run(write, { action: 'followed', number, result: 'failed', body: '要登录' }), /已记录[\s\S]*没查成（要登录）/);
   assert.match(await run(write, { action: 'followed', number: task.number, result: 'changed', follow_state: '已通过', final: true }), /已有结果，停止跟进/);
   assert.match(await run(write, { action: 'followed', number: task.number, result: 'changed', follow_state: '已通过', final: true }), /没有重复写/);
+  // 没查成的当天还能重查；查成后就不用再查了。
+  assert.match(await run(read, { view: 'follow' }), /今天要查（1）[\s\S]*没查成（要登录）/);
+  assert.match(await run(write, { action: 'followed', number, result: 'same', body: '登录后看过，仍在排队' }), /没变化（登录后看过，仍在排队）/);
   const later = await run(read, { view: 'follow' });
   assert.match(later, /今天没有要查的[\s\S]*今天不用查（2）/);
   assert.doesNotMatch(later, /巡查步骤/);
@@ -581,19 +585,130 @@ test('AI 工具：清单能按方案筛选', async () => {
   await assert.rejects(run({ plan: '没有的' }), /没有方案/);
 });
 
-test('巡查接口：只认持有者，时区变化时一起调整', async () => {
+test('定时任务接口：只认持有者，开关、立即运行和改时区', async () => {
   const calls = [];
-  service = build({ patrol: {
-    status: async () => ({ available: true, state: 'off', time: '08:45', next: null }),
-    set: async (input) => { calls.push(input); return { available: true, state: 'on', time: '08:45', next: null }; },
-    retime: async (zone) => { calls.push(zone); throw new Error('不影响保存时区'); },
-  } });
+  const fakeTask = (name) => ({
+    status: async () => ({ available: true, state: 'off' }),
+    set: async (input) => void calls.push([name, input]),
+    run: async () => void calls.push([name, 'run']),
+    retime: async (zone) => { calls.push([name, zone]); throw new Error('不影响保存时区'); },
+  });
+  service = build({ daily: { patrol: fakeTask('patrol'), brief: fakeTask('brief') } });
+  const handler = createHandler({ service });
+  const url = `${API_PREFIX}/daily`;
+  const post = (path, body) => request(handler, { method: 'POST', url: path, body: JSON.stringify(body) });
+  assert.equal((await request(handler, { url, owner: false })).status, 403);
+  assert.equal((await request(handler, { url })).body.inbox, false);
+  const refused = await post(url, { name: 'brief', enabled: true });
+  assert.match(refused.body.error, /收件箱/);
   const { revision } = await configure();
   await service.setPreferences({ revision, timeZone: 'UTC' });
-  const handler = createHandler({ service });
-  const url = `${API_PREFIX}/patrol`;
-  assert.equal((await request(handler, { url, owner: false })).status, 403);
-  assert.equal((await request(handler, { url })).body.state, 'off');
-  assert.equal((await request(handler, { method: 'POST', url, body: JSON.stringify({ enabled: true, time: '09:10' }) })).body.state, 'on');
-  assert.deepEqual(calls, ['UTC', { enabled: true, time: '09:10', timeZone: 'UTC' }]);
+  assert.equal((await post(url, { name: 'brief', enabled: true, time: '09:10' })).body.inbox, true);
+  await post(`${url}/run`, { name: 'patrol' });
+  assert.equal((await post(url, { name: 'constructor', enabled: true })).status, 400);
+  assert.deepEqual(calls, [['patrol', 'UTC'], ['brief', 'UTC'], ['brief', { enabled: true, time: '09:10', timeZone: 'UTC' }], ['patrol', 'run']]);
+});
+
+// ---------------------------------------------------------------- 今日简报
+/** 配置好后返回读写工具和一个按标题找任务的方法。clock 让“今天”落在指定日期。 */
+async function briefing(date) {
+  clock = Date.parse(`${date}T02:00:00Z`) - Date.now();
+  const ids = await configure();
+  const view = await service.getSettings();
+  await service.setPreferences({ revision: view.revision, timeZone: 'UTC' });
+  const [read, write] = createTools(service, () => folder);
+  const run = async (tool, args) => (await tool.execute(args, {})).text;
+  const data = async () => (await service.overview({ fresh: true })).data;
+  const find = async (title) => (await data()).tasks.find((t) => t.title === title);
+  return {
+    ...ids, data, find,
+    read: (args) => run(read, { view: 'brief', ...args }),
+    save: (args) => run(write, { action: 'brief', ...args }),
+  };
+}
+const inboxRepo = () => fake.repos.get('me/inbox');
+const briefIssue = () => [...inboxRepo().issues.values()].find((i) => i.title === '每日简报');
+const reviews = () => inboxRepo().comments.get(briefIssue().number) ?? [];
+
+test('简报：固定一条工单每天覆盖，不进清单，昨天的不当今天的', async () => {
+  // 示例数据的日期按今天生成，简报日期用今天。
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, find, read, save } = await briefing(today);
+  const before = (await data()).tasks.length;
+  assert.match(await read(), /写简报的步骤[\s\S]*正文（project 照抄）[\s\S]*确认内测版本号/);
+
+  const overdue = await find('给内测用户发更新说明');
+  const later = await find('回复应用商店的两条评论');
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const content = {
+    focus: [{ project: '记账 App', number: overdue.number, reason: '逾期了', step: '先确认版本号', copy: '第一行\n第二行 @某人 https://a.com/issues/1' }],
+    adjust: [{ project: 'me/bookkeeping', number: later.number, to: tomorrow, reason: '今天做不完' }],
+    routine: '回评论',
+  };
+  assert.match(await save(content), /重点 1 条，建议调整 1 条/);
+  await save(content);
+
+  assert.equal([...inboxRepo().issues.values()].filter((i) => i.title === '每日简报').length, 1, '只有一条');
+  assert.equal(briefIssue().state, 'closed');
+  assert.doesNotMatch(briefIssue().body, /#\d|@|:\/\//, '不让 Gitea 记引用和提醒');
+  const seen = await data();
+  assert.equal(seen.tasks.length, before, '不算待办');
+  assert.equal(seen.brief.focus[0].key, overdue.key);
+  assert.equal(seen.brief.focus[0].copy, '第一行\n第二行 @某人 https://a.com/issues/1', '读回来是原文');
+  assert.deepEqual(seen.brief.adjust.map((a) => [a.key, a.to]), [[later.key, tomorrow]]);
+
+  // 改了日期，建议就作废。
+  await service.act({ projectId: later.projectId, number: later.number, action: 'update', changes: { due: tomorrow } });
+  assert.deepEqual((await data()).brief.adjust, []);
+
+  clock += 24 * 3_600_000;
+  assert.equal((await data()).brief, null, '昨天的不算');
+  assert.match(await read(), new RegExp(`上一份简报（${today}）的重点\n- me/bookkeeping#${overdue.number} 给内测用户发更新说明：还没完成`));
+});
+
+test('简报：当天重写保留首次时刻和上一份，周复盘按周一条', async () => {
+  // 2027-01-03 是周日。
+  const { data, find, save, read } = await briefing('2027-01-02');
+  const task = await find('周末体检预约');
+  const focus = [{ project: '收件箱', number: task.number, reason: '周末了' }];
+  await assert.rejects(save({ focus, review: '不该写' }), /只在周日/);
+  await save({ focus });
+  clock += 24 * 3_600_000;
+  assert.match(await read(), /本周完成（/);
+  await save({ focus, review: '本周完成 #1 和 #2' });
+  const first = (await data()).brief;
+  clock += 3_600_000;
+  await save({ focus: [], review: '改过的复盘' });
+  const second = (await data()).brief;
+  assert.deepEqual([second.first, second.at > first.at, second.focus, second.review.text], [first.first, true, [], '改过的复盘']);
+  assert.equal(reviews().length, 1, '同一周覆盖');
+  assert.match(reviews()[0].body, /改过的复盘/);
+
+  // 之后几天沿用最近一篇，下周日新增一条。
+  clock += 24 * 3_600_000;
+  await save({ focus });
+  assert.equal((await data()).brief.review.date, '2027-01-03');
+  clock += 6 * 24 * 3_600_000;
+  await save({ focus, review: '第二周' });
+  assert.equal(reviews().length, 2);
+});
+
+test('简报：内容不对就退回，断网不生成', async () => {
+  const { find, save, read } = await briefing('2027-01-04');
+  const task = await find('周末体检预约');
+  const item = { project: '收件箱', number: task.number, reason: '理由' };
+  for (const [bad, message] of [
+    [{ focus: [item, item] }, /重复/],
+    [{ focus: [{ ...item, number: 99 }] }, /没有 #99/],
+    [{ focus: [{ ...item, reason: '' }] }, /reason/],
+    [{ focus: [item, item, item, item] }, /最多 3 条/],
+    [{ focus: [{ number: 1, reason: 'x' }] }, /都要有 project/],
+    [{ adjust: [{ ...item, to: '2027-01-01' }] }, /今天或以后/],
+    [{ adjust: [{ ...item }] }, /要么给 to/],
+    [{ adjust: [{ ...item, to: '2027-01-09', wontdo: true }] }, /要么给 to/],
+  ]) await assert.rejects(save(bad), message, JSON.stringify(bad));
+  assert.equal(briefIssue(), undefined, '没通过检查不建工单');
+  fake.fail = /GET /;
+  await assert.rejects(save({ focus: [item] }), /不生成简报/);
+  await assert.rejects(read(), /不生成简报|读/);
 });

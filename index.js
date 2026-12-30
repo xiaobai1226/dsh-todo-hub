@@ -2,7 +2,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { API_PREFIX, createHandler } from './lib/http.js';
-import { createPatrol } from './lib/patrol.js';
+import { BRIEF, createDaily, PATROL } from './lib/daily.js';
 import { createService } from './lib/service.js';
 import { createSettings } from './lib/settings.js';
 import { createTools } from './lib/tools.js';
@@ -14,18 +14,21 @@ export function apply(ctx) {
   const home = process.env.DSH_HOME || join(homedir(), '.dsh');
   const folder = join(home, 'storages', 'dsh-todo-hub');
   const key = (serverId) => `dsh-todo-hub/${serverId}`;
+  // 定时服务可有可无，用到时再取。
+  const daily = (spec, name) => createDaily({
+    spec,
+    file: join(folder, name),
+    schedule: () => ctx.get('schedule'),
+    archived: (id) => ctx.workspaceRegistry.archivedSessionIds?.includes(id) ?? false,
+    workspaces: () => ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),
+  });
   const service = createService({
     settings: createSettings(join(folder, 'settings.json')),
     cacheFile: join(folder, 'overview.json'),
     layoutFile: join(folder, 'layout.json'),
     remindedFile: join(folder, 'reminded.json'),
-    // 定时服务可有可无，用到时再取。
-    patrol: createPatrol({
-      file: join(folder, 'patrol.json'),
-      schedule: () => ctx.get('schedule'),
-      archived: (id) => ctx.workspaceRegistry.archivedSessionIds?.includes(id) ?? false,
-      workspaces: () => ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),
-    }),
+    // 巡查沿用 0.4 的文件名，升级后不用重新打开。
+    daily: { patrol: daily(PATROL, 'patrol.json'), brief: daily(BRIEF, 'brief-task.json') },
     // 令牌只放 DSH 凭据库。
     tokens: {
       get: async (id) => (await ctx.credentials.readRecord(key(id)))?.key ?? null,

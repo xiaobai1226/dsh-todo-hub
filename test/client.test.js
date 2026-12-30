@@ -6,7 +6,7 @@ globalThis.window = { __ModuleLoader__: { load: (value) => { definition = value;
 await import('../client.js');
 const React = { createElement: () => null };
 const plugin = definition.factory(() => React);
-const { createReminder, dueReminders, dueNotices, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
+const { createReminder, dueReminders, dueNotices, briefNotice, followSections, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages } = plugin._test;
 
 test('模块按包名注册', () => {
   assert.equal(definition.id, 'dsh-todo-hub');
@@ -153,6 +153,53 @@ test('跟进通知：内容写明新状态，点击打开那一条', async (t) =
   assert.deepEqual([shown[1].title, shown[1].body], ['2 条待办有新情况', '任务 2：待办提醒\n任务 1：跟进有变化：已通过']);
   shown[1].onclick();
   assert.deepEqual(state.focus, { key: 'p#1' });
+});
+
+test('跟进视图：按有变化、没查成、没新变化、还没查、已停止分组', () => {
+  const now = Date.parse('2027-01-01T09:00:00+08:00');
+  const follow = (extra) => ({ every: 1, next: '2027-01-02', ...extra });
+  const list = [
+    task(1, { follow: follow({ last: { at: '2027-01-01', result: 'same' } }) }),
+    task(2, { follow: follow({ last: { at: '2027-01-01', result: 'failed' } }) }),
+    task(3, { follow: follow({ notice: { at: now - 1000, kind: 'changed' }, last: { at: '2027-01-01', result: 'changed' } }) }),
+    task(4, { follow: follow() }),
+    task(5, { follow: follow({ ended: 'final' }) }),
+    task(6, { follow: follow(), state: 'closed' }),
+    task(7),
+  ];
+  assert.deepEqual(followSections(list, now).map((s) => [s.id, s.tasks.map((t) => t.number)]),
+    [['changed', [3]], ['failed', [2]], ['same', [1]], ['never', [4]], ['stopped', [5]]]);
+});
+
+test('简报通知：当天按首次生成时刻只弹一次，点击回到今天', async (t) => {
+  const now = Date.now();
+  assert.equal(briefNotice(null, now), null);
+  assert.deepEqual(briefNotice({ date: '2027-01-01', first: now - 1000 }, now), { id: 'brief@2027-01-01', at: now - 1000, kind: 'brief' });
+  assert.equal(briefNotice({ date: '2027-01-01', first: now - 25 * 3_600_000 }, now), null);
+
+  const shown = [];
+  const claims = [];
+  Object.assign(window, {
+    location: { protocol: 'dsh-app:' }, focus: () => {},
+    Notification: class { static permission = 'granted'; constructor(title, options) { Object.assign(this, { title, body: options.body }); shown.push(this); } close() {} },
+  });
+  globalThis.document = { baseURI: 'dsh-app://app/' };
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const ids = JSON.parse(init.body).items.map((i) => `${i.key}@${i.at}`);
+    claims.push(...ids);
+    return { ok: true, json: async () => ({ claimed: JSON.parse(init.body).items.map((i) => i.key) }) };
+  });
+  const brief = { date: '2027-01-01', first: now - 1000, at: now, focus: [{ key: 'p#1' }] };
+  const state = { fetchedAt: Date.now(), focus: null, data: { projects: [], tasks: [task(1)], brief } };
+  const store = { getSnapshot: () => state, load: async () => {}, set: (patch) => Object.assign(state, patch) };
+  const reminder = createReminder(store, { layout: { selectPanel: () => {} } }, (key) => key);
+  const run = async () => { reminder.start()(); await new Promise((resolve) => setTimeout(resolve, 20)); };
+  await run();
+  brief.at = now + 1000;
+  await run();
+  assert.deepEqual([shown.length, shown[0].title, shown[0].body, claims], [1, 'briefNotice', '任务 1', [`brief@2027-01-01@${now - 1000}`]]);
+  shown[0].onclick();
+  assert.deepEqual(state.focus, { view: 'today' });
 });
 
 test('提醒：登记到的才弹，只弹一次，点击打开那一条', async (t) => {

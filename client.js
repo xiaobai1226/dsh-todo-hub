@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
 
     // ---------------------------------------------------------------- 文案
     const zh = {
-      title: '待办', inbox: '收件箱', today: '今天', upcoming: '即将到来', all: '全部', idea: '想法', done: '已完成', plans: '方案',
+      title: '待办', inbox: '收件箱', today: '今天', upcoming: '即将到来', all: '全部', idea: '想法', done: '已完成', plans: '方案', followView: '跟进',
       projects: '项目', settings: '设置', addProject: '添加项目', openNav: '打开导航', close: '关闭', back: '返回', cancel: '取消', save: '保存',
       inboxSub: '个人待办，存在 {repo}', upcomingSub: '按日期排列', allSub: '所有未完成，含没有日期的', ideaSub: '还没决定做不做',
       doneSub: '按完成时间倒序', plansSub: '跨天要做完的一组事', projectSub: '{repo} · {dir}', noDir: '未关联本机目录',
@@ -93,10 +93,17 @@ window.__ModuleLoader__.load({
       follow_same: '没变化', follow_changed: '有变化', follow_failed: '没查成', followEnd_final: '已有结果，停止跟进', followEnd_expired: '已到期，停止跟进', followChanged: '有变化', followResume: '重新跟进：{every}',
       followHow: '在正文写一节「## 跟进」，说明去哪查、什么算变化，AI 才知道怎么查。', followOff: '每日巡查没有打开，不会自动查。', followOffLink: '去打开', followPaused: '每日巡查现在没在运行，不会自动查。',
       notice_changed: '跟进有变化：{state}', notice_failed: '连续几次没查成，需要看一下', notice_expired: '跟进到期，仍没有结果', noticeMany: '{n} 条待办有新情况',
-      patrol: '每日巡查', patrolHelp: '每天到点让 AI 查一遍设了「跟进」的待办：没变化只记一笔，有变化才通知。只查和记录，不会替你提交或回复。每次会用一些 token；DSH 没运行时不查，下次打开补最近一次。工作区在自动化任务里改，模型在巡查会话里换。', patrolTime: '巡查时间', patrolNext: '下次 {time}', patrolIsOff: '未打开', patrolIsPaused: '已在自动化任务里暂停', patrolIsArchived: '巡查会话已归档，不会再运行。重新打开会换一个新会话。', patrolCustom: '时间规则在自动化任务里改过', patrolUnavailable: '当前 DSH 没有启用定时任务，不能使用。', patrolFailed: '读不到巡查状态：{reason}',
+      followSub: '等外部结果的事，每天自动查', followGroup_changed: '有变化', followGroup_failed: '没查成', followGroup_same: '没有新变化', followGroup_never: '还没查', followGroup_stopped: '已停止',
+      emptyFollow: '没有在跟进的事', emptyFollowHint: '在待办详情里设「跟进」，或对 AI 说「这个每天帮我查一下」。', checkNow: '现在查一遍', checking_follow: '正在查…', allChecked: '今天都查过了', view: '查看', unchanged: '另有 {n} 条没变化', allFollow: '全部跟进',
+      briefName: '今日简报', briefAt: '{time} 更新', briefRunning: '正在整理今天的简报…', briefUpdating: '正在更新…', briefNext: '今天的简报 {time} 生成', briefIdle: '今天的简报还没生成', briefFailed: '这次没有生成出简报，可以看过程或再试一次。', briefStopped: '每日简报现在没在运行。', briefNow: '现在生成', briefRefresh: '现在更新', briefRetry: '重试',
+      briefFocus: '重点', briefStep: '第一步：{step}', briefAdjust: '建议调整', briefFollow: '外部进度', briefRoutine: '每天例行', briefReview: '周复盘（{date}）', briefEmpty: '今天没有特别要排的事。', moveTo: '改到 {date}', moved: '「{title}」已改到 {date}', seeRun: '看过程', oldReviews: '往期周复盘（在 Gitea 打开）', fold: '收起', unfold: '展开',
+      briefNotice: '今日简报好了',
+      daily: '每天自动做', dailyHelp: '到点让 AI 做，结果直接显示在待办里，不用去会话里翻。每次会用一些 token；DSH 没运行时不做，下次打开补最近一次。工作区在自动化任务里改，模型在对应的会话里换。',
+      daily_patrol: '每日巡查', daily_brief: '每日简报', dailyHelp_patrol: '查一遍设了「跟进」的待办：没变化只记一笔，有变化才通知。只查和记录，不会替你提交或回复。', dailyHelp_brief: '整理今天的重点和改期建议，周日加周复盘。只写简报，不改待办。简报存在收件箱里；多台电脑只在一台打开。',
+      dailyNeedInbox: '先选收件箱才能打开', dailyTime: '{name}时间', dailyNext: '下次 {time}', dailyRunning: '正在进行', dailyIsOff: '未打开', dailyIsPaused: '已在自动化任务里暂停', dailyIsArchived: '会话已归档，不会再运行。重新打开会换一个新会话。', dailyCustom: '时间规则在自动化任务里改过', dailyUnavailable: '当前 DSH 没有启用定时任务，不能使用。', dailyFailed: '读不到状态：{reason}',
     };
     const en = {
-      title: 'To-do', inbox: 'Inbox', today: 'Today', upcoming: 'Upcoming', all: 'All', idea: 'Ideas', done: 'Completed', plans: 'Plans',
+      title: 'To-do', inbox: 'Inbox', today: 'Today', upcoming: 'Upcoming', all: 'All', idea: 'Ideas', done: 'Completed', plans: 'Plans', followView: 'Follow-ups',
       projects: 'Projects', settings: 'Settings', addProject: 'Add project', openNav: 'Open navigation', close: 'Close', back: 'Back', cancel: 'Cancel', save: 'Save',
       inboxSub: 'Personal to-dos, stored in {repo}', upcomingSub: 'By date', allSub: 'Everything open, including undated', ideaSub: 'Not decided yet',
       doneSub: 'Most recently completed first', plansSub: 'Work that spans several days', projectSub: '{repo} · {dir}', noDir: 'no local folder',
@@ -157,7 +164,14 @@ window.__ModuleLoader__.load({
       follow_same: 'no change', follow_changed: 'changed', follow_failed: 'check failed', followEnd_final: 'Outcome known, stopped', followEnd_expired: 'Expired, stopped', followChanged: 'Changed', followResume: 'Follow up again: {every}',
       followHow: 'Add a “## Follow-up” section to the description saying where to look and what counts as a change.', followOff: 'The daily check is off, so nothing is checked automatically.', followOffLink: 'Turn on', followPaused: 'The daily check is not running, so nothing is checked automatically.',
       notice_changed: 'Follow-up changed: {state}', notice_failed: 'Several checks in a row failed', notice_expired: 'Follow-up expired without an outcome', noticeMany: '{n} to-dos have news',
-      patrol: 'Daily check', patrolHelp: 'Once a day the AI checks every to-do with a follow-up. No change is only recorded; changes notify you. It only looks and records, and never submits or replies for you. Each run uses some tokens. Nothing runs while DSH is closed; the latest missed run happens on the next start. Change its workspace in automation tasks, and its model in the patrol session.', patrolTime: 'Check at', patrolNext: 'Next {time}', patrolIsOff: 'Off', patrolIsPaused: 'Paused in automation tasks', patrolIsArchived: 'Its session is archived, so it no longer runs. Turning it on again uses a new session.', patrolCustom: 'The schedule was changed in automation tasks', patrolUnavailable: 'Scheduled tasks are not available in this DSH.', patrolFailed: 'Cannot read the daily check: {reason}',
+      followSub: 'Waiting on outside results, checked daily', followGroup_changed: 'Changed', followGroup_failed: 'Check failed', followGroup_same: 'Nothing new', followGroup_never: 'Not checked yet', followGroup_stopped: 'Stopped',
+      emptyFollow: 'Nothing to follow up', emptyFollowHint: 'Set “Follow-up” on a to-do, or ask the AI to check something daily.', checkNow: 'Check now', checking_follow: 'Checking…', allChecked: 'All checked today', view: 'View', unchanged: '{n} more unchanged', allFollow: 'All follow-ups',
+      briefName: 'Today’s brief', briefAt: 'Updated {time}', briefRunning: 'Writing today’s brief…', briefUpdating: 'Updating…', briefNext: 'Today’s brief is due {time}', briefIdle: 'No brief for today yet', briefFailed: 'No brief came out of the last run. See what happened or try again.', briefStopped: 'The daily brief is not running.', briefNow: 'Write now', briefRefresh: 'Update now', briefRetry: 'Retry',
+      briefFocus: 'Focus', briefStep: 'First: {step}', briefAdjust: 'Suggested changes', briefFollow: 'Follow-ups', briefRoutine: 'Daily routine', briefReview: 'Weekly review ({date})', briefEmpty: 'Nothing needs special attention today.', moveTo: 'Move to {date}', moved: '“{title}” moved to {date}', seeRun: 'See the run', oldReviews: 'Past reviews (open in Gitea)', fold: 'Collapse', unfold: 'Expand',
+      briefNotice: 'Today’s brief is ready',
+      daily: 'Done daily', dailyHelp: 'The AI does these on time and the results show up in To-do, so there is no session to dig through. Each run uses some tokens. Nothing runs while DSH is closed; the latest missed run happens on the next start. Change the workspace in automation tasks, and the model in that session.',
+      daily_patrol: 'Daily check', daily_brief: 'Daily brief', dailyHelp_patrol: 'Checks every to-do with a follow-up. No change is only recorded; changes notify you. It never submits or replies for you.', dailyHelp_brief: 'Sums up today’s focus and date suggestions, plus a weekly review on Sundays. It never changes to-dos. Stored in your inbox; turn it on on one computer only.',
+      dailyNeedInbox: 'Pick an inbox first', dailyTime: '{name} time', dailyNext: 'Next {time}', dailyRunning: 'Running', dailyIsOff: 'Off', dailyIsPaused: 'Paused in automation tasks', dailyIsArchived: 'Its session is archived, so it no longer runs. Turning it on again uses a new session.', dailyCustom: 'The schedule was changed in automation tasks', dailyUnavailable: 'Scheduled tasks are not available in this DSH.', dailyFailed: 'Cannot read the status: {reason}',
     };
 
     const format = (template, params) =>
@@ -206,6 +220,19 @@ window.__ModuleLoader__.load({
         .map((task) => ({ id: `${task.key}@follow`, at: task.follow.notice.at, kind: task.follow.notice.kind, task })),
     ];
     const hasNews = (task, now) => task.state === 'open' && task.follow?.notice?.kind === 'changed' && now - task.follow.notice.at < CHANGED_WINDOW;
+
+    /** 当天第一次生成时通知一次，当天重写不再弹。 */
+    const briefNotice = (brief, now) => (brief && brief.first <= now && now - brief.first < REMIND_WINDOW
+      ? { id: `brief@${brief.date}`, at: brief.first, kind: 'brief' } : null);
+
+    const FOLLOW_GROUPS = ['changed', 'failed', 'same', 'never', 'stopped'];
+    const followGroup = (task, now) => (task.follow.ended ? 'stopped' : hasNews(task, now) ? 'changed'
+      : task.follow.last?.result === 'failed' ? 'failed' : task.follow.last ? 'same' : 'never');
+    const followSections = (tasks, now) => {
+      const following = tasks.filter((task) => task.state === 'open' && task.follow)
+        .sort((a, b) => a.follow.next.localeCompare(b.follow.next) || a.number - b.number);
+      return FOLLOW_GROUPS.map((id) => ({ id, tasks: following.filter((task) => followGroup(task, now) === id) })).filter((s) => s.tasks.length);
+    };
 
     const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
     const assetUrl = (ref, asset, commentId) => new URL(`${API}/asset?${new URLSearchParams({
@@ -398,7 +425,7 @@ window.__ModuleLoader__.load({
       let state = {
         data: null, fetchedAt: null, stale: false, error: null, errorKind: null, loading: false,
         settings: null, settingsError: null, pending: {}, toast: null, onboarding: null,
-        detailWidth: null, focus: null, patrol: null, patrolError: null,
+        detailWidth: null, focus: null, daily: null, dailyError: null,
       };
       const listeners = new Set();
       let timer = null;
@@ -572,16 +599,24 @@ window.__ModuleLoader__.load({
           }
           return state.settings;
         },
-        async loadPatrol() {
+        async loadDaily() {
           try {
-            set({ patrol: await api('/patrol'), patrolError: null });
+            set({ daily: await api('/daily'), dailyError: null });
           } catch (error) {
-            set({ patrolError: error.message });
+            set({ dailyError: error.message });
           }
         },
-        /** 出错抛给表单显示。 */
-        async savePatrol(body) {
-          set({ patrol: await api('/patrol', body), patrolError: null });
+        /** 开关和时间。出错抛给表单显示。 */
+        async saveDaily(body) {
+          set({ daily: await api('/daily', body), dailyError: null });
+        },
+        /** 马上做一次。 */
+        async runDaily(name) {
+          try {
+            set({ daily: await api('/daily/run', { name }), dailyError: null });
+          } catch (error) {
+            toast(t('failed', { reason: error.message }), { tone: 'error' });
+          }
         },
         /** 改设置：返回的新设置直接生效；出错抛给表单显示。 */
         async save(path, body) {
@@ -624,7 +659,11 @@ window.__ModuleLoader__.load({
         };
       }
 
-      const waiting = () => dueNotices(store.getSnapshot().data?.tasks ?? [], Date.now()).filter((notice) => !handled.has(idOf(notice)));
+      const waiting = () => {
+        const { data } = store.getSnapshot();
+        const brief = briefNotice(data?.brief, Date.now());
+        return [...dueNotices(data?.tasks ?? [], Date.now()), ...brief ? [brief] : []].filter((notice) => !handled.has(idOf(notice)));
+      };
       const reasonOf = ({ kind, task }) => (kind === 'remind' ? t('remindTitle') : t(`notice_${kind}`, { state: task.follow.state ?? '' }));
 
       async function check() {
@@ -641,7 +680,13 @@ window.__ModuleLoader__.load({
           if (!due.length) return;
           const { claimed } = await api('/reminders/claim', { items: due.map(({ id, at }) => ({ key: id, at })) });
           due.forEach((notice) => handled.add(idOf(notice)));
-          const mine = due.filter((notice) => claimed.includes(notice.id));
+          const fresh = due.filter((notice) => claimed.includes(notice.id));
+          if (fresh.some((notice) => notice.kind === 'brief')) {
+            const { data } = store.getSnapshot();
+            const titles = data.brief.focus.map((item) => data.tasks.find((task) => task.key === item.key)?.title).filter(Boolean);
+            show(t('briefNotice'), titles.join('\n'), { view: 'today' });
+          }
+          const mine = fresh.filter((notice) => notice.kind !== 'brief');
           if (!mine.length) return;
           const projects = store.getSnapshot().data.projects;
           if (mine.length === 1) {
@@ -907,6 +952,24 @@ window.__ModuleLoader__.load({
 .th-planhead small{font-weight:400;font-size:12px;color:var(--dim);margin-left:auto}
 .th-bar{display:block;height:6px;border-radius:9px;background:var(--sel);margin:12px 0 8px;overflow:hidden}
 .th-bar>i{display:block;height:100%;background:var(--success);border-radius:9px}
+.th-brief{margin-top:16px;border:1px solid var(--line2);border-radius:12px;background:var(--card);padding:8px 12px 10px}
+.th-brief-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px}
+.th-brief-head h2{font-size:14px;font-weight:700}
+.th-brief-head .th-meta{margin:0}
+.th .th-brief-head .th-fold{display:inline-flex;align-items:center;gap:6px}
+.th-fold svg{transform:rotate(180deg);transition:transform .15s;color:var(--dim)}
+.th-fold[aria-expanded=true] svg{transform:rotate(-90deg)}
+.th-brief h3{font-size:11.5px;font-weight:700;color:var(--dim);margin:12px 0 2px}
+.th-brief-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;overflow-wrap:anywhere}
+.th-brief-row+.th-brief-row{border-top:1px solid var(--line)}
+.th-brief-row .th-body>p{margin-top:2px;font-size:13px;color:var(--fg2)}
+.th .th-title-btn{text-align:left;font-weight:600}
+.th .th-title-btn:hover{text-decoration:underline;text-underline-offset:2px}
+.th .th-title-btn.done{text-decoration:line-through;color:var(--dim);font-weight:400}
+.th-brief .th-code{margin:6px 0 2px}
+.th-brief-text{margin-top:2px;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+.th-brief-row>.th-btn{flex:none}
+.th-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--fg2);margin-top:2px;overflow-wrap:anywhere}
 .th-page{flex:1;min-width:0;overflow:auto;padding:36px 28px 60px}
 .th-sheet{max-width:640px;margin:0 auto}
 .th-sheet h1{font-size:22px}
@@ -1663,7 +1726,7 @@ window.__ModuleLoader__.load({
         }, [bodyDraft, note]);
         useEffect(() => { if (autoFocus) panel.current?.focus(); }, []);
         const following = isOpen(task) && !!task.follow && !task.follow.ended;
-        useEffect(() => { if (following) void store.loadPatrol(); }, [following]);
+        useEffect(() => { if (following) void store.loadDaily(); }, [following]);
         const [clash, setClash] = useState(false);
         const [checks, setChecks] = useState({});
         useEffect(() => {
@@ -1837,8 +1900,8 @@ window.__ModuleLoader__.load({
                 () => choiceMenu(t('plan'), [[null, t('noPlan')], ...plans.map((p) => [p.id, p.title])], task.plan?.id ?? null, (id) => change(current, { planId: id })))),
               prop(t('actor'), pickProp(t(`by_${task.by || 'none'}`),
                 () => choiceMenu(t('actor'), [['', t('by_none')], ['me', t('by_me')], ['ai', t('by_ai')], ['both', t('by_both')]], task.by, (by) => change(current, { by: by || null }))))),
-            following && state.patrol && state.patrol.state !== 'on' ? h('div', { className: 'th-banner', role: 'status' }, icon('warn', 14),
-              h('span', null, t(state.patrol.state === 'off' ? 'followOff' : 'followPaused')),
+            following && state.daily && state.daily.patrol.state !== 'on' ? h('div', { className: 'th-banner', role: 'status' }, icon('warn', 14),
+              h('span', null, t(state.daily.patrol.state === 'off' ? 'followOff' : 'followPaused')),
               h('button', { type: 'button', className: 'th-btn small', onClick: goSettings }, t('followOffLink'))) : null,
             following && detail && !/^#{1,6}\s+(跟进|Follow[- ]?up)\s*$/im.test(detail.body) ? h('small', { className: 'th-help' }, t('followHow')) : null,
             error ? h('div', { className: 'th-banner error', role: 'alert' }, h('span', null, error),
@@ -1887,6 +1950,179 @@ window.__ModuleLoader__.load({
           h('div', { className: 'th-dfoot' },
             open ? h('button', { type: 'button', className: 'th-btn primary', disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, project) }, icon('spark', 14), t('askAi')) : null,
             h('button', { type: 'button', className: 'th-btn', disabled: locked, onClick: () => toggleDone(current) }, icon('check', 14), t(open ? 'finish' : 'reopen'))));
+      }
+
+      // ------------------------------------------------------------ 简报和跟进
+      /** AI 正在做事时隔几秒看一次结果。 */
+      function useDailyWatch(running) {
+        useEffect(() => {
+          if (!running) return undefined;
+          const timer = setInterval(async () => {
+            await store.loadDaily();
+            await store.load(false);
+          }, 5000);
+          return () => clearInterval(timer);
+        }, [running]);
+      }
+
+      const clockOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      /** 改到建议的日期，可撤销。 */
+      async function moveDue(task, to) {
+        const from = task.due;
+        const result = await change(task, { due: to });
+        if (result.error) return;
+        store.toast(t('moved', { title: task.title, date: shortDate(to) }), {
+          actionLabel: t('undo'), action: () => { store.dismiss(); void change(result.task, { due: from }); },
+        });
+      }
+
+      const FOLD_KEY = 'dsh-todo-hub.brief-folded';
+      const readFolded = () => { try { return window.localStorage.getItem(FOLD_KEY); } catch { return null; } };
+
+      function BriefCard({ state, ui, goSettings, openFollow }) {
+        const menu = useContext(MenuContext);
+        const { data, daily } = state;
+        const brief = data.brief;
+        const task_ = daily?.brief;
+        const [folded, setFolded] = useState(() => readFolded() === data.today);
+        const [showReview, setShowReview] = useState(null);
+        useDailyWatch(task_?.running);
+        if (!brief && !(task_ && task_.state !== 'off')) return null;
+
+        const byKey = new Map(data.tasks.map((x) => [x.key, x]));
+        const now = Date.now();
+        const fold = () => {
+          setFolded(!folded);
+          try { window.localStorage.setItem(FOLD_KEY, folded ? '' : data.today); } catch { /* 存不下就只在这次收起 */ }
+        };
+        const running = !!task_?.running;
+        const failed = !brief && !running && task_?.state === 'on' && task_.lastRun && new Date(task_.lastRun).toDateString() === new Date(now).toDateString();
+        const status = running ? t(brief ? 'briefUpdating' : 'briefRunning')
+          : brief ? t('briefAt', { time: clockOf(brief.at) })
+            : failed ? '' : task_?.state !== 'on' ? t('briefStopped')
+              : task_.next && new Date(task_.next).toDateString() === new Date(now).toDateString() ? t('briefNext', { time: clockOf(task_.next) }) : t('briefIdle');
+        const runButton = task_?.state === 'on' ? h('button', {
+          type: 'button', className: 'th-btn small', disabled: running || state.stale, onClick: () => store.runDaily('brief'),
+        }, t(brief ? 'briefRefresh' : failed ? 'briefRetry' : 'briefNow')) : null;
+        const more = [
+          ...task_?.session ? [{ label: t('seeRun'), onSelect: () => ctx.uiWorkspace.openSession(task_.session) }] : [],
+          ...brief?.url && brief.review ? [{ label: t('oldReviews'), onSelect: () => window.open(brief.url, '_blank', 'noreferrer') }] : [],
+          { label: t('settings'), onSelect: goSettings },
+        ];
+
+        const title = (task) => h('button', { type: 'button', className: `th-title-btn${isOpen(task) ? '' : ' done'}`, onClick: () => ui.open(task.key) }, task.title);
+        const group = (label, rows) => (rows.length ? h(Fragment, null, h('h3', null, label), rows) : null);
+
+        const focus = (brief?.focus ?? []).flatMap((item) => {
+          const task = byKey.get(item.key);
+          if (!task) return [];
+          const due = isOpen(task) ? dueText(task.due, data.today) : { text: '' };
+          return [h('div', { key: item.key, className: 'th-brief-row' },
+            h(CheckButton, { task, state }),
+            h('div', { className: 'th-body' }, title(task),
+              h('div', { className: 'th-meta' }, due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null, h('span', null, item.reason)),
+              isOpen(task) && item.step ? h('p', null, t('briefStep', { step: item.step })) : null,
+              isOpen(task) && item.copy ? h('div', { className: 'th-code' }, h(CopyButton, { value: item.copy }), h('pre', null, item.copy)) : null),
+            isOpen(task) ? h('button', {
+              type: 'button', className: 'th-btn small', disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, projectOf(data, task.projectId)),
+            }, icon('spark', 13), t('askAi')) : null)];
+        });
+
+        const adjust = (brief?.adjust ?? []).flatMap((item) => {
+          const task = byKey.get(item.key);
+          if (!task) return [];
+          const locked = !writable(state, task) || !!state.pending[task.key];
+          return [h('div', { key: item.key, className: 'th-brief-row' },
+            h('div', { className: 'th-body' }, title(task), h('p', null, item.reason)),
+            h('button', {
+              type: 'button', className: 'th-btn small', disabled: locked,
+              onClick: () => (item.wontdo ? closeTask(task, 'wontdo') : moveDue(task, item.to)),
+            }, item.wontdo ? t('wontdo') : t('moveTo', { date: shortDate(item.to) })))];
+        });
+
+        const following = data.tasks.filter((x) => isOpen(x) && x.follow);
+        const urgent = following.flatMap((x) => {
+          const kind = hasNews(x, now) ? 'changed' : x.follow.notice?.kind === 'expired' && now - x.follow.notice.at < CHANGED_WINDOW ? 'expired'
+            : !x.follow.ended && x.follow.last?.result === 'failed' ? 'failed' : null;
+          return kind ? [[x, kind]] : [];
+        });
+        const quiet = following.filter((x) => !x.follow.ended && !urgent.some(([u]) => u === x)).length;
+        const follow = urgent.map(([x, kind]) => h('div', { key: x.key, className: 'th-brief-row' },
+          h('div', { className: 'th-body' }, title(x),
+            h('div', { className: 'th-clamp' },
+              h('span', { className: `th-tag ${kind === 'changed' ? 'green' : 'orange'}` }, t(kind === 'expired' ? 'followEnd_expired' : `follow_${kind}`)), ' ',
+              [kind === 'changed' ? x.follow.state : '', x.follow.last?.reason].filter(Boolean).join(' · '))),
+          h('button', { type: 'button', className: 'th-btn small', onClick: () => ui.open(x.key) }, t('view'))));
+
+        const review = brief?.review;
+        const reviewOpen = showReview ?? review?.date === data.today;
+        const body = brief ? h(Fragment, null,
+          group(t('briefFocus'), focus),
+          group(t('briefAdjust'), adjust),
+          !focus.length && !adjust.length && !brief.routine ? h('p', { className: 'th-brief-text' }, t('briefEmpty')) : null) : null;
+
+        return h('section', { className: 'th-brief', 'aria-label': t('briefName') },
+          h('div', { className: 'th-brief-head' },
+            h('button', { type: 'button', className: 'th-fold', 'aria-expanded': !folded, title: t(folded ? 'unfold' : 'fold'), onClick: fold },
+              icon('left', 13), h('h2', null, t('briefName'))),
+            h('span', { className: 'th-meta', role: 'status' }, status),
+            h('span', { className: 'th-spacer' }),
+            runButton,
+            h('button', {
+              type: 'button', className: 'th-ib', title: t('more'), 'aria-label': t('more'),
+              onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: more }] }),
+            }, icon('more'))),
+          folded ? null : h(Fragment, null,
+            failed ? h('p', { className: 'th-brief-text' }, t('briefFailed')) : null,
+            body,
+            follow.length || (brief && quiet) ? h(Fragment, null, h('h3', null, t('briefFollow')), follow,
+              quiet ? h('p', { className: 'th-meta' }, t('unchanged', { n: quiet }), h('button', { type: 'button', className: 'th-link', onClick: openFollow }, t('allFollow'))) : null) : null,
+            brief?.routine ? h(Fragment, null, h('h3', null, t('briefRoutine')), h('p', { className: 'th-brief-text' }, brief.routine)) : null,
+            review ? h(Fragment, null,
+              h('h3', null, h('button', { type: 'button', className: 'th-link', 'aria-expanded': reviewOpen, onClick: () => setShowReview(!reviewOpen) },
+                t('briefReview', { date: shortDate(review.date) }))),
+              reviewOpen ? h(Markdown, { source: review.text }) : null) : null));
+      }
+
+      function FollowRow({ task, state, ui }) {
+        const project = projectOf(state.data, task.projectId);
+        const { follow } = task;
+        const activate = () => ui.open(task.key);
+        return h('div', {
+          className: `th-row${state.pending[task.key] ? ' pending' : ''}${ui.sel === task.key ? ' sel' : ''}`,
+          tabIndex: 0, 'data-key': task.key, onClick: activate,
+          onKeyDown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); activate(); } },
+        },
+        h(CheckButton, { task, state }),
+        h('div', { className: 'th-body' },
+          h('div', { className: 'th-name' }, task.title),
+          h('div', { className: 'th-meta' },
+            project ? h('span', null, dot(project.color), project.name) : null,
+            h('span', { className: 'th-tag' }, follow.state || t('followNoState')),
+            h('span', null, follow.last ? t('followLast', { date: yearDate(follow.last.at, state.data.today), result: t(`follow_${follow.last.result}`) }) : t('followNever')),
+            h('span', null, follow.ended ? t(`followEnd_${follow.ended}`) : t('followNext', { date: yearDate(follow.next, state.data.today) }))),
+          follow.last?.reason ? h('div', { className: 'th-clamp', title: follow.last.reason }, follow.last.reason) : null));
+      }
+
+      function FollowList({ state, ui, filters, goSettings }) {
+        const { data, daily } = state;
+        const task_ = daily?.patrol;
+        useDailyWatch(task_?.running);
+        const sections = followSections(data.tasks.filter((x) => matches(x, filters)), Date.now());
+        const due = data.follow?.due.length ?? 0;
+        return h(Fragment, null,
+          sections.length && task_ && task_.state !== 'on' ? h('div', { className: 'th-banner', role: 'status' }, icon('warn', 14),
+            h('span', null, t(task_.state === 'off' ? 'followOff' : 'followPaused')),
+            h('button', { type: 'button', className: 'th-btn small', onClick: goSettings }, t('followOffLink'))) : null,
+          sections.length && task_?.state === 'on' ? h('div', { className: 'th-actions' },
+            h('button', { type: 'button', className: 'th-btn small', disabled: task_.running || state.stale || !due, onClick: () => store.runDaily('patrol') }, icon('refresh', 13), t('checkNow')),
+            h('span', { className: 'th-meta', role: 'status' }, task_.running ? t('checking_follow') : !due ? t('allChecked') : task_.next ? t('dailyNext', { time: new Date(task_.next).toLocaleString() }) : ''),
+            task_.session ? h('button', { type: 'button', className: 'th-btn small', onClick: () => ctx.uiWorkspace.openSession(task_.session) }, t('seeRun')) : null) : null,
+          sections.map((s) => h('section', { key: s.id, className: 'th-sec' },
+            h('div', { className: `th-sec-head${s.id === 'failed' ? ' red' : ''}` }, h('h2', null, t(`followGroup_${s.id}`)), h('span', { className: 'n' }, s.tasks.length)),
+            s.tasks.map((task) => h(FollowRow, { key: task.key, task, state, ui })))),
+          sections.length ? null : h(Empty, { title: t('emptyFollow'), hint: t('emptyFollowHint') }));
       }
 
       // ------------------------------------------------------------ 快速添加
@@ -2002,6 +2238,7 @@ window.__ModuleLoader__.load({
           item('idea', icon('idea'), t('idea'), data.tasks.filter((x) => isOpen(x) && x.status === 'idea').length),
           item('done', icon('done'), t('done')),
           item('plans', icon('plans'), t('plans'), data.plans.filter((p) => p.state === 'open').length),
+          item('follow', icon('follow'), t('followView'), followSections(data.tasks, Date.now()).filter((s) => s.id === 'changed' || s.id === 'failed').reduce((n, s) => n + s.tasks.length, 0)),
           h('div', { className: 'th-nav-head' }, h('span', null, t('projects')),
             h('button', { type: 'button', 'aria-label': t('addProject'), title: t('addProject'), onClick: goSettings }, icon('plus', 14))),
           data.projects.filter((p) => p.id !== INBOX).map((p) => item(p.id, dot(p.color), p.name, open.filter((x) => x.projectId === p.id).length)),
@@ -2066,8 +2303,9 @@ window.__ModuleLoader__.load({
         }, [state.focus]);
 
         const project = data.projects.find((p) => p.id === view);
-        const known = project || ['today', 'upcoming', 'all', 'idea', 'done', 'plans'].includes(view);
+        const known = project || ['today', 'upcoming', 'all', 'idea', 'done', 'plans', 'follow'].includes(view);
         useEffect(() => { if (!known) setView('today'); }, [known]);
+        useEffect(() => { void store.loadDaily(); }, [view, state.fetchedAt]);
         const plan = view === 'plans' && openPlanKey ? data.plans.find((p) => planKey(p) === openPlanKey) : null;
         const searching = !!query.trim();
         const canBoard = !searching && (view === 'all' || (project && view !== INBOX) || !!plan);
@@ -2185,7 +2423,7 @@ window.__ModuleLoader__.load({
         const HEAD = {
           today: [t('today'), longDate(data.today)], upcoming: [t('upcoming'), t('upcomingSub')], all: [t('all'), t('allSub')],
           idea: [t('idea'), t('ideaSub')], done: [t('done'), t('doneSub')], plans: [plan ? plan.title : t('plans'), t('plansSub')],
-          [INBOX]: [t('inbox'), t('inboxSub', { repo: project?.repo })],
+          [INBOX]: [t('inbox'), t('inboxSub', { repo: project?.repo })], follow: [t('followView'), t('followSub')],
         };
         const sections = sectionsFor(view, data, { filters, sort, query });
         const filtered = Object.values(filters).some(Boolean);
@@ -2213,6 +2451,8 @@ window.__ModuleLoader__.load({
         let content;
         if (searching) {
           content = sections.length ? h(Sections, { sections, state, ui, limit: 100 }) : h(Empty, { title: t('noMatch', { query: query.trim() }) });
+        } else if (view === 'follow') {
+          content = h(FollowList, { state, ui, filters, goSettings });
         } else if (view === 'plans') {
           const open = data.plans.filter((p) => p.state === 'open');
           content = plan ? h(PlanDetail, { plan, state, ui: { ...ui, showProject: false }, mode, filters })
@@ -2224,6 +2464,7 @@ window.__ModuleLoader__.load({
         } else {
           const undated = data.tasks.filter((x) => isActive(x) && !x.due).length;
           content = h(Fragment, null,
+            view === 'today' && !filtered ? h(BriefCard, { key: data.today, state, ui, goSettings, openFollow: () => go('follow') }) : null,
             sections.length ? h(Sections, { key: view, sections, state, ui, limit: view === 'done' ? 60 : 0 })
               : filtered ? h(Empty, { title: t('emptyFiltered') })
                 : view === 'today' ? h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') })
@@ -2256,7 +2497,7 @@ window.__ModuleLoader__.load({
                   type: 'button', className: 'th-ib', title: t('sort'), 'aria-label': t('sort'),
                   onClick: (e) => menu(e.currentTarget, choiceMenu(t('sort'), ['due', 'priority', 'updated'].map((s) => [s, t(`sort_${s}`)]), sort, setSort)),
                 }, icon('sort')),
-                isBoard || (view === 'plans' && !plan) ? null : h('button', {
+                isBoard || view === 'follow' || (view === 'plans' && !plan) ? null : h('button', {
                   type: 'button', className: `th-ib${picking ? ' on' : ''}`, title: t('multi'), 'aria-label': t('multi'), 'aria-pressed': picking,
                   onClick: () => { if (picking) stopPicking(); else { setPicking(true); setSel(null); } },
                 }, icon('multi')),
@@ -2264,7 +2505,7 @@ window.__ModuleLoader__.load({
                 canBoard ? h('div', { className: 'th-seg' }, ['list', 'board'].map((m) => h('button', {
                   key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => { setMode(m); stopPicking(); },
                 }, t(m === 'list' ? 'list' : 'boardView')))) : null),
-              view === 'done' || view === 'plans' ? null : h(QuickAdd, { state, view, preset, inputRef: quickRef }),
+              view === 'done' || view === 'plans' || view === 'follow' ? null : h(QuickAdd, { state, view, preset, inputRef: quickRef }),
               filtered ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setFilters({}) }, icon('close', 12), t('clearFilters'))) : null)),
             h('div', { className: 'th-scroll', ref: scrollRef }, h('div', { className: 'th-col' },
               state.stale ? banner('stale', t(state.errorKind === 'network' ? 'stale' : 'staleReason', {
@@ -2603,37 +2844,45 @@ window.__ModuleLoader__.load({
           h(ErrorText, { text: task.error }));
       }
 
-      function PatrolSettings({ state }) {
-        const { patrol, patrolError } = state;
+      function DailyRow({ name, state }) {
+        const entry = state.daily[name];
         const task = useTask();
         const [time, setTime] = useState(null);
-        useEffect(() => { void store.loadPatrol(); }, []);
-        const heading = h('div', { className: 'th-set-h' }, h('span', null, t('patrol')));
-        if (!patrol) return h(Fragment, null, heading, patrolError ? h(ErrorText, { text: t('patrolFailed', { reason: patrolError }) }) : h('div', { className: 'th-skel' }));
-        const on = patrol.state === 'on';
-        const value = time ?? patrol.time ?? '';
+        const on = entry.state === 'on';
+        const value = time ?? entry.time ?? '';
         const ready = /^\d\d:\d\d$/.test(value);
-        const status = !patrol.available ? t('patrolUnavailable') : patrol.state === 'archived' ? t('patrolIsArchived')
-          : patrol.state === 'paused' ? t('patrolIsPaused') : !on ? t('patrolIsOff')
-            : [patrol.next ? t('patrolNext', { time: new Date(patrol.next).toLocaleString() }) : '', patrol.time ? '' : t('patrolCustom')].filter(Boolean).join(' · ');
-        const save = (body) => task.run(async () => { await store.savePatrol(body); setTime(null); });
-        return h(Fragment, null, heading,
-          h('p', { className: 'th-help' }, t('patrolHelp')),
-          h('div', { className: 'th-table' }, h('div', { className: 'th-tr' }, icon('follow'),
-            h('div', { className: 'th-body' }, t('patrol'), h('small', null, status)),
-            h('input', {
-              type: 'time', className: 'th-input th-time', 'aria-label': t('patrolTime'), value, disabled: task.busy || !patrol.available,
-              onChange: (e) => setTime(e.target.value),
-            }),
-            on && time !== null && time !== patrol.time ? h('button', {
-              type: 'button', className: 'th-btn small', disabled: task.busy || !ready, onClick: () => save({ enabled: true, time }),
-            }, t('save')) : null,
-            h('button', {
-              type: 'button', className: 'th-switch', role: 'switch', 'aria-checked': on, 'aria-label': t('patrol'),
-              disabled: task.busy || !patrol.available,
-              onClick: () => save(on ? { enabled: false } : { enabled: true, ...(ready ? { time: value } : {}) }),
-            }))),
-          h(ErrorText, { text: task.error || (patrolError ? t('patrolFailed', { reason: patrolError }) : null) }));
+        const blocked = name === 'brief' && !state.daily.inbox && !on;
+        const status = !entry.available ? t('dailyUnavailable') : blocked ? t('dailyNeedInbox') : entry.state === 'archived' ? t('dailyIsArchived')
+          : entry.state === 'paused' ? t('dailyIsPaused') : !on ? t('dailyIsOff')
+            : [entry.running ? t('dailyRunning') : entry.next ? t('dailyNext', { time: new Date(entry.next).toLocaleString() }) : '', entry.time ? '' : t('dailyCustom')].filter(Boolean).join(' · ');
+        const save = (body) => task.run(async () => { await store.saveDaily({ name, ...body }); setTime(null); });
+        const label = t(`daily_${name}`);
+        return h('div', { className: 'th-tr' }, icon(name === 'brief' ? 'spark' : 'follow'),
+          h('div', { className: 'th-body' }, label, h('small', null, t(`dailyHelp_${name}`)), h('small', null, status)),
+          h('input', {
+            type: 'time', className: 'th-input th-time', 'aria-label': t('dailyTime', { name: label }), value, disabled: task.busy || !entry.available || blocked,
+            onChange: (e) => setTime(e.target.value),
+          }),
+          on && time !== null && time !== entry.time ? h('button', {
+            type: 'button', className: 'th-btn small', disabled: task.busy || !ready, onClick: () => save({ enabled: true, time }),
+          }, t('save')) : null,
+          h('button', {
+            type: 'button', className: 'th-switch', role: 'switch', 'aria-checked': on, 'aria-label': label,
+            disabled: task.busy || !entry.available || blocked,
+            onClick: () => save(on ? { enabled: false } : { enabled: true, ...(ready ? { time: value } : {}) }),
+          }),
+          task.error ? h('div', { style: { width: '100%' } }, h(ErrorText, { text: task.error })) : null);
+      }
+
+      function DailySettings({ state }) {
+        const { daily, dailyError, settings } = state;
+        useEffect(() => { void store.loadDaily(); }, [settings.revision]);
+        return h(Fragment, null,
+          h('div', { className: 'th-set-h' }, h('span', null, t('daily'))),
+          h('p', { className: 'th-help' }, t('dailyHelp')),
+          daily ? h('div', { className: 'th-table' }, h(DailyRow, { name: 'patrol', state }), h(DailyRow, { name: 'brief', state }))
+            : dailyError ? null : h('div', { className: 'th-skel' }),
+          h(ErrorText, { text: dailyError ? t('dailyFailed', { reason: dailyError }) : null }));
       }
 
       function Settings({ state, onBack }) {
@@ -2716,7 +2965,7 @@ window.__ModuleLoader__.load({
             onClick: () => store.toast(t(reminder.test())),
           }, icon('bell', 13), t('remindTest'))),
 
-          h(PatrolSettings, { state }),
+          h(DailySettings, { state }),
 
           heading(t('preferences')),
           h(Field, { label: t('timeZone'), help: h('small', null, t('zoneHelp')) }, h('select', {
@@ -2796,7 +3045,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace', 'layout'],
-      _test: { createReminder, dueReminders, dueNotices, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
+      _test: { createReminder, dueReminders, dueNotices, briefNotice, followSections, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));

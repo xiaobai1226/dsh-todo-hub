@@ -50,6 +50,20 @@ test('没查成：第二天再试，连续 3 次通知，查成后清零', () =>
   assert.deepEqual([follow.fails, follow.next], [undefined, '2027-01-12']);
 });
 
+test('当天重查没查成的：只换说明，不重复计数', () => {
+  const once = recordFollow(daily(), { result: 'failed', reason: '邮箱连不上' }, at(DAY)).follow;
+  const again = recordFollow(once, { result: 'failed', reason: '还要登录' }, at(DAY));
+  assert.deepEqual([again.duplicate, again.follow.fails, again.follow.last.reason, again.follow.next], [false, 1, '还要登录', once.next]);
+  assert.equal(recordFollow(once, { result: 'failed' }, at(DAY)).duplicate, true);
+  const fixed = recordFollow(again.follow, { result: 'same', reason: '邮箱恢复，没有新邮件' }, at(DAY)).follow;
+  assert.deepEqual([fixed.fails, fixed.last.result, fixed.last.reason], [undefined, 'same', '邮箱恢复，没有新邮件']);
+});
+
+test('说明超过 300 字时截掉并加省略号', () => {
+  const { follow } = recordFollow(daily(), { result: 'same', reason: '长'.repeat(400) }, at(DAY));
+  assert.deepEqual([follow.last.reason.length, follow.last.reason.at(-1)], [300, '…']);
+});
+
 test('到期：到期日当天查最后一次，仍没结果就停止并通知', () => {
   const first = recordFollow(daily({ every: 3, until: '2027-01-03' }), { result: 'same' }, at(DAY)).follow;
   assert.deepEqual([first.next, first.ended], ['2027-01-03', undefined]);
@@ -93,6 +107,7 @@ test('该查的和有变化的', () => {
   assert.equal(isFollowDue(task(daily()), '2027-01-09'), true, '错过的补一次');
   assert.equal(isFollowDue(task(daily({ next: '2027-01-02' })), DAY), false);
   assert.equal(isFollowDue(task(daily({ last: { at: DAY, result: 'same' } })), DAY), false, '一天只查一次');
+  assert.equal(isFollowDue(task(daily({ next: '2027-01-02', last: { at: DAY, result: 'failed' } })), DAY), true, '当天没查成可以重查');
   assert.equal(isFollowDue(task(daily({ ended: 'final' })), DAY), false);
   assert.equal(isFollowDue(task(daily(), 'closed'), DAY), false);
   assert.equal(isFollowDue(task(null), DAY), false);
