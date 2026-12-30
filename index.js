@@ -24,6 +24,7 @@ export function apply(ctx) {
       file: join(folder, 'patrol.json'),
       schedule: () => ctx.get('schedule'),
       archived: (id) => ctx.workspaceRegistry.archivedSessionIds?.includes(id) ?? false,
+      workspaces: () => ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),
     }),
     // 令牌只放 DSH 凭据库。
     tokens: {

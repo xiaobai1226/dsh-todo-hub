@@ -6,9 +6,14 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { createPatrol, DEFAULT_TIME } from '../lib/patrol.js';
 
 /** 只实现用到的定时服务接口，时间格式与 DSH 一致。 */
-function fakeSchedule() {
+function fakeSchedule(exists = () => true) {
   const tasks = new Map();
   let id = 0;
+  // DSH 建任务和改任务时都要求目标工作区还在。
+  const checkTarget = (target) => {
+    const workspace = target.create?.workspaceId;
+    if (workspace && !exists(workspace)) throw new Error(`target project "${workspace}" does not exist.`);
+  };
   const applied = (timing) => {
     assert.deepEqual(Object.keys(timing.daily).sort(), ['time', 'time_zone']);
     assert.match(timing.daily.time, /^\d\d:\d\d:\d\d$/);
@@ -17,6 +22,7 @@ function fakeSchedule() {
   return {
     tasks,
     async create({ title, prompt, timing, target }) {
+      checkTarget(target);
       id += 1;
       const entry = { id: `schedule-${id}`, title, prompt, ...applied(timing), scheduledAt: '2027-01-02T00:45:00.000Z', status: 'active', target: { ...target, sessionId: `session-${id}` } };
       tasks.set(entry.id, entry);
@@ -30,9 +36,10 @@ function fakeSchedule() {
         tasks.delete(key);
         return { id: key, deleted: true };
       }
+      if (patch.timing || patch.active || patch.target) checkTarget(patch.target ?? entry.target);
       if (patch.timing) Object.assign(entry, applied(patch.timing));
       if (patch.active) entry.status = 'active';
-      if (patch.target) entry.target = { ...patch.target, sessionId: `session-new-${key}` };
+      if (patch.target) entry.target = { ...patch.target, sessionId: `session-new-${id += 1}` };
       return entry;
     },
   };
@@ -42,12 +49,20 @@ let folder;
 let service;
 let archived;
 let patrol;
+let spaces;
 const zone = 'Asia/Shanghai';
+const HOME = { id: 'w-default', title: 'default-workspace' };
+const APP = { id: 'w-app', title: 'app' };
+const NOTES = { id: 'w-notes', title: 'notes' };
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'patrol-'));
-  service = fakeSchedule();
+  spaces = [APP, HOME, NOTES];
+  service = fakeSchedule((id) => spaces.some((w) => w.id === id));
   archived = new Set();
-  patrol = createPatrol({ file: join(folder, 'sub', 'patrol.json'), schedule: () => service, archived: (id) => archived.has(id) });
+  patrol = createPatrol({
+    file: join(folder, 'sub', 'patrol.json'), schedule: () => service,
+    archived: (id) => archived.has(id), workspaces: () => spaces,
+  });
 });
 afterEach(() => rm(folder, { recursive: true, force: true }));
 const only = () => [...service.tasks.values()][0];
@@ -93,6 +108,72 @@ test('在自动化任务页暂停、删除、改规则或归档会话后，状�
   assert.equal((await patrol.status()).state, 'off');
   await patrol.set({ enabled: true, timeZone: zone });
   assert.equal(service.tasks.size, 1);
+});
+
+const turnOn = (extra = {}) => patrol.set({ enabled: true, timeZone: zone, ...extra });
+/** 模拟用户在自动化任务页改了工作区和会话设置。 */
+const choose = (create) => { only().target.create = create; };
+const archive = () => archived.add(only().target.sessionId);
+
+test('新建任务放进默认工作区；没有就用第一个，一个都没有才不分组', async () => {
+  await turnOn();
+  assert.deepEqual(only().target.create, { workspaceId: HOME.id });
+  await patrol.set({ enabled: false, timeZone: zone });
+
+  spaces = [APP, NOTES];
+  await turnOn();
+  assert.deepEqual(only().target.create, { workspaceId: APP.id });
+  await patrol.set({ enabled: false, timeZone: zone });
+
+  spaces = [];
+  await turnOn();
+  assert.deepEqual(only().target.create, {});
+});
+
+test('会话归档后重新打开，沿用用户选的工作区和会话设置', async () => {
+  for (const [before, after] of [
+    [{ workspaceId: NOTES.id, agentPreset: 'code' }, { workspaceId: NOTES.id, agentPreset: 'code' }],
+    [{ cwd: '/tmp/x' }, { cwd: '/tmp/x' }],
+    [{}, { workspaceId: HOME.id }],
+  ]) {
+    await turnOn();
+    choose(before);
+    const session = only().target.sessionId;
+    archive();
+    assert.equal((await turnOn()).state, 'on');
+    assert.notEqual(only().target.sessionId, session);
+    assert.deepEqual(only().target.create, after);
+  }
+});
+
+test('只改时间或解除暂停，不动工作区和会话', async () => {
+  await turnOn();
+  choose({ workspaceId: NOTES.id });
+  const target = structuredClone(only().target);
+  await turnOn({ time: '07:00' });
+  only().status = 'paused';
+  await turnOn();
+  await patrol.retime('UTC');
+  assert.deepEqual(only().target, target);
+  assert.deepEqual([only().time, only().timeZone, only().status], ['07:00:00.000', 'UTC', 'active']);
+});
+
+test('工作区删掉后，改时间、解除暂停和改时区都换到默认工作区', async () => {
+  for (const change of [
+    () => turnOn({ time: '07:00' }),
+    () => { only().status = 'paused'; return turnOn(); },
+    () => patrol.retime('UTC'),
+  ]) {
+    spaces = [APP, HOME, NOTES];
+    await patrol.set({ enabled: false, timeZone: zone });
+    await turnOn();
+    choose({ workspaceId: NOTES.id });
+    const session = only().target.sessionId;
+    spaces = [APP, HOME];
+    await change();
+    assert.deepEqual(only().target.create, { workspaceId: HOME.id });
+    assert.notEqual(only().target.sessionId, session);
+  }
 });
 
 test('没有定时服务时说明原因；编号存不下时撤掉任务', async () => {
