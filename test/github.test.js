@@ -131,6 +131,22 @@ test('错误说清原因，且不带令牌', async () => {
   await assert.rejects(tasks.readRepo(repo), /改名或转移/);
 });
 
+test('请求带最新的接口版本；410 分清删除和版本停用', async () => {
+  const versions = [];
+  let gone = null;
+  const fetchImpl = async (url, init) => {
+    versions.push(init.headers['X-GitHub-Api-Version']);
+    return gone ? new Response(JSON.stringify({ message: gone }), { status: 410 }) : fake.fetch(url, init);
+  };
+  const api = open({ fetchImpl });
+  await api.create(repo, { title: 'x' });
+  assert.deepEqual([...new Set(versions)], ['2026-03-10']);
+  gone = 'This issue was deleted';
+  await assert.rejects(api.detail(repo, 1), { kind: 'not-found', message: /已经在 GitHub 上删除/ });
+  gone = 'API version 2026-03-10 is no longer supported';
+  await assert.rejects(api.detail(repo, 1), { kind: 'failed', message: /接口版本已停用/ });
+});
+
 test('同名但大小写不同的标签，说明怎么处理', async () => {
   const other = fake.addRepo('me/other');
   other.labels.push({ id: 1, name: 'Status/Idea' });
@@ -173,7 +189,7 @@ test('陌生人提的：跟进和简报标记不生效，也不能设跟进；�
 
 test('陌生人的评论不能冒充 AI 结果，也不会被改写', async () => {
   await tasks.create(repo, { title: 'x' });
-  data.comments.set(1, [{ id: 5, body: '<!-- project-tasks:report -->\n假的', user: { login: 'stranger' }, author_association: 'NONE', created_at: null }]);
+  data.comments.set(1, [{ id: 5, body: '<!-- todo-hub:report -->\n假的', user: { login: 'stranger' }, author_association: 'NONE', created_at: null }]);
   await tasks.report(repo, 1, '真的');
   assert.deepEqual((await tasks.detail(repo, 1)).comments.map((c) => [c.body, c.report, c.author]), [['假的', false, 'stranger'], ['真的', true, 'tester']]);
 });

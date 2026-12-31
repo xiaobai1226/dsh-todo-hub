@@ -1,6 +1,6 @@
 {
   "name": "dsh-todo-hub",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "DSH 待办：清单、看板和方案，数据存在自己的 Gitea 或 GitHub，页面和 AI 会话读写同一份。",
   "license": "UNLICENSED",
@@ -8,11 +8,13 @@
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
+    "./skill": "./skill/index.js",
+    "./skill/locale/*.json": "./skill/locale/*.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
-  "files": ["index.js", "lib", "client.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "files": ["index.js", "lib", "skill", "client.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
   "scripts": {
     "test": "node --test"
   },

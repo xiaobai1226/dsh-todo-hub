@@ -1,3 +1,7 @@
 - insert:
     - id: todo-hub
       name: 'dsh-todo-hub'
+    # 流程说明。inject 让没有 skill 服务的环境只是不启用这一行。
+    - id: todo-hub-skill
+      name: 'dsh-todo-hub/skill'
+      inject: [skills]

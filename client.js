@@ -65,7 +65,7 @@ window.__ModuleLoader__.load({
       next: '下一步：{title}', blockedCount: '受阻 {n}', overdueCount: '逾期 {n}', showDone: '显示已完成', planGoal: '目标与说明',
       emptyPlans: '还没有方案', emptyPlansHint: '在会话里对 AI 说「给某项目建一个方案」。',
       move: '移动到', laneMore: '还有 {n} 条', laneAdd: '在「{name}」里新建', laneEmpty: '空',
-      aiPrompt: '处理这条待办：{project} #{number}「{title}」。\n先用 todo_hub_read（view=task, project={repo}, number={number}）读内容，按里面的步骤帮我推进：能由你做的直接准备好，需要我亲自做的告诉我怎么做。对外发布、发消息由我来。进展用 todo_hub_write 写回。',
+      aiPrompt: '处理这条待办：{project} #{number}「{title}」。\n先用 todo_hub_read（view=task, project={repo}, number={number}）读内容，按 todo-hub skill 的流程和里面的步骤帮我推进：能由你做的直接准备好，需要我亲自做的告诉我怎么做。对外发布、发消息由我来。进展用 todo_hub_write 写回。',
       // 引导和设置
       welcome: '开始使用待办', welcomeLead: '待办保存在你自己的 Gitea 或 GitHub 仓库里。连接一次，四步完成。',
       step1: '连接账号', step2: '选收件箱', step3: '选项目', step4: '准备仓库', nextStep: '下一步', prevStep: '上一步', skip: '跳过', later: '暂不处理', start: '确认并开始使用', finishNow: '开始使用',
@@ -139,7 +139,7 @@ window.__ModuleLoader__.load({
       next: 'Next: {title}', blockedCount: '{n} blocked', overdueCount: '{n} overdue', showDone: 'Show completed', planGoal: 'Goals and notes',
       emptyPlans: 'No plans yet', emptyPlansHint: 'Ask the AI in any session to create a plan.',
       move: 'Move to', laneMore: '{n} more', laneAdd: 'Add to {name}', laneEmpty: 'Empty',
-      aiPrompt: 'Work on this to-do: {project} #{number} "{title}".\nRead it with todo_hub_read (view=task, project={repo}, number={number}) and move it forward: prepare what you can, and tell me how to do the parts only I can do. I will publish and send messages myself. Write progress back with todo_hub_write.',
+      aiPrompt: 'Work on this to-do: {project} #{number} "{title}".\nRead it with todo_hub_read (view=task, project={repo}, number={number}) and move it forward following the todo-hub skill: prepare what you can, and tell me how to do the parts only I can do. I will publish and send messages myself. Write progress back with todo_hub_write.',
       welcome: 'Set up To-do', welcomeLead: 'Your to-dos live in your own Gitea or GitHub repositories. Connect once, four steps.',
       step1: 'Connect', step2: 'Pick an inbox', step3: 'Pick projects', step4: 'Prepare', nextStep: 'Next', prevStep: 'Back', skip: 'Skip', later: 'Not now', start: 'Confirm and start', finishNow: 'Start',
       sourceType: 'Source', serverName: 'Name', serverUrl: 'Server URL', token: 'Access token', tokenKeep: 'Leave empty to keep the current token',

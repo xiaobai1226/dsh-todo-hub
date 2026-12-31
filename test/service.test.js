@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -245,6 +245,31 @@ test('AI 工具：按目录判断项目，读写走同一份数据', async () =>
   assert.match(await run(write, { action: 'create', project: '收件箱', title: '交水费' }), /交水费/);
   assert.match(await run(write, { action: 'plan_create', project: '官网', title: '新方案' }), /新方案/);
   assert.match(await run(write, { action: 'edit', project: '官网', number: 1, plan: '新方案' }), /方案：新方案/);
+});
+
+test('AI 工具：列表在关联目录里只列当前项目，其他视图仍跨项目', async () => {
+  await configure();
+  let cwd = join(folder, 'sub');
+  await mkdir(cwd);
+  const [read, write] = createTools(service, () => cwd);
+  const run = async (tool, args) => (await tool.execute(args, {})).text;
+  await run(write, { action: 'create', project: '收件箱', title: '交水费' });
+
+  // 关联目录的子目录也算。
+  const here = await run(read, { view: 'list' });
+  assert.match(here, /范围：记账 App（按当前目录，看全部传 project=all）/);
+  assert.doesNotMatch(here, /交水费|· 官网 ·/);
+  for (const project of ['all', '全部']) {
+    const every = await run(read, { view: 'list', project });
+    assert.match(every, /范围：全部项目/);
+    assert.match(every, /交水费/);
+  }
+  assert.match(await run(read, { view: 'list', project: '收件箱' }), /范围：收件箱 · 4 条/);
+  assert.match(await run(read, {}), /· 官网 ·/);
+
+  cwd = tmpdir();
+  assert.match(await run(read, { view: 'list' }), /范围：全部项目/);
+  await assert.rejects(run(write, { action: 'create', title: '不知道放哪' }), /先问放收件箱还是哪个项目/);
 });
 
 /** 建一条从 2027-01-01 起每月重复、带两个步骤的待办；时钟固定在当天。 */
@@ -581,8 +606,8 @@ test('AI 工具：清单能按方案筛选', async () => {
   await configure();
   const [read] = createTools(service, () => folder);
   const run = async (args) => (await read.execute({ view: 'list', ...args }, {})).text;
-  assert.match(await run({ plan: '1.0 上线' }), /^5 条/);
-  assert.match(await run({ plan: '1.0 上线', status: 'all' }), /^6 条/);
+  assert.match(await run({ plan: '1.0 上线' }), /^范围：记账 App.* · 5 条/);
+  assert.match(await run({ plan: '1.0 上线', status: 'all' }), /^范围：记账 App.* · 6 条/);
   await assert.rejects(run({ plan: '没有的' }), /没有方案/);
 });
 
