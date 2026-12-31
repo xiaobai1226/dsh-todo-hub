@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
       colorNames: '蓝色,绿色,紫色,橙色,粉色,青色,黄色,靛蓝', commonZones: '常用', allZones: '全部时区',
       st_idea: '想法', st_ready: '待办', st_: '待办', st_doing: '进行中', st_review: '待验收', st_blocked: '受阻', st_done: '已完成', st_wontdo: '不做',
       by_me: '你做', by_ai: 'AI 做', by_both: 'AI 起草', by_none: '未指定', type_feature: '需求', type_bug: '缺陷', type_task: '事项',
-      markDone: '标记完成', reopen: '重新打开', changeDate: '改日期', askAi: '交给 AI', openGitea: '在 Gitea 打开', more: '更多', wontdo: '不做', finish: '完成',
+      markDone: '标记完成', reopen: '重新打开', changeDate: '改日期', askAi: '交给 AI', openSource: '在 {source} 打开', more: '更多', wontdo: '不做', finish: '完成',
       undated: '还有 {n} 条没安排日期', arrange: '去安排', emptyHere: '这里还没有待办', emptyProject: '按 N 记第一条，或在会话里对 AI 说「记一条待办」。',
       todayDone: '今天的事做完了', todayDoneHint: '接下来的安排在「即将到来」里。', showMore: '还有 {n} 条', emptyIdea: '想到什么先记在这里，决定做了再改成待办。',
       completed: '已完成「{title}」', markedWontdo: '已标记不做「{title}」', undo: '撤销', saved: '已保存', created: '已记下', createdIn: '已记到「{name}」',
@@ -67,26 +67,27 @@ window.__ModuleLoader__.load({
       move: '移动到', laneMore: '还有 {n} 条', laneAdd: '在「{name}」里新建', laneEmpty: '空',
       aiPrompt: '处理这条待办：{project} #{number}「{title}」。\n先用 todo_hub_read（view=task, project={repo}, number={number}）读内容，按里面的步骤帮我推进：能由你做的直接准备好，需要我亲自做的告诉我怎么做。对外发布、发消息由我来。进展用 todo_hub_write 写回。',
       // 引导和设置
-      welcome: '开始使用待办', welcomeLead: '待办保存在你自己的 Gitea 里。连接一次，四步完成。',
-      step1: '连接 Gitea', step2: '选收件箱', step3: '选项目', step4: '准备仓库', nextStep: '下一步', prevStep: '上一步', skip: '跳过', later: '暂不处理', start: '确认并开始使用', finishNow: '开始使用',
-      serverName: '名称', serverUrl: '服务器地址', token: '访问令牌', tokenKeep: '不填就继续用现在的令牌',
-      tokenHelp: '在 Gitea「设置 → 应用 → 生成令牌」创建。仓库和组织访问范围选「全部」，权限选：issue 读写、repository 只读、user 只读。',
+      welcome: '开始使用待办', welcomeLead: '待办保存在你自己的 Gitea 或 GitHub 仓库里。连接一次，四步完成。',
+      step1: '连接账号', step2: '选收件箱', step3: '选项目', step4: '准备仓库', nextStep: '下一步', prevStep: '上一步', skip: '跳过', later: '暂不处理', start: '确认并开始使用', finishNow: '开始使用',
+      sourceType: '来源', serverName: '名称', serverUrl: '服务器地址', token: '访问令牌', tokenKeep: '不填就继续用现在的令牌',
+      tokenHelp_gitea: '在 Gitea「设置 → 应用 → 生成令牌」创建。仓库和组织访问范围选「全部」，权限选：issue 读写、repository 只读、user 只读。',
+      tokenHelp_github: '创建 fine-grained token：选好账号或组织，只勾选需要的仓库，权限里把 Issues 设为读写。一个令牌只管一个账号或组织，要跨组织就再加一个连接。',
       tokenStore: '令牌只保存在 DSH 的凭据库里，不写进配置文件。', openTokenPage: '打开创建页面', testConn: '测试连接', connected: '已连接，登录账号 {user}',
-      insecure: '这个地址用的是 http，令牌会明文传输。', defaultServerName: '我的 Gitea', testing: '连接中…', saving: '保存中…',
+      insecure: '这个地址用的是 http，令牌会明文传输。', defaultServerName: '我的 {source}', testing: '连接中…', saving: '保存中…',
       inboxHelp: '不属于任何项目的事（比如「给房东转房租」）记在收件箱里。选一个私有仓库来存放。', searchRepo: '搜索仓库', private: '私有', public: '公开',
-      publicWarn: '这是公开仓库，任何人都能看到里面的待办。建议换一个私有仓库。', noRepo: '没有找到仓库', newRepo: '去 Gitea 新建一个仓库', reload: '刷新列表',
+      publicWarn: '公开仓库里的待办任何人都能看到。不想公开，就换成私有仓库。', noRepo: '没有找到仓库', newRepo: '去 {source} 新建一个仓库', reload: '刷新列表',
       displayName: '显示名', localDir: '本机目录', noLocalDir: '不关联本机目录', dirHelp: '本机目录用于「交给 AI」时在对应项目里开会话，可以以后再填。',
       pickedCount: '已选 {n} 个项目', prepareHelp: '待办用标签记录状态、类型和优先级。缺标签的仓库，确认后才会写入。只新建标签，不改动已有待办。',
       willCreate: '将新建或调整 {n} 个标签', isReady: '已就绪', checking: '检查中…', showDetail: '查看明细', hideDetail: '收起',
-      settingsLead: '改完立即生效，不用重启。', backToTodo: '返回待办', servers: '服务器', add: '添加', test: '测试', editServer: '编辑', remove: '移除', confirmRemove: '确认移除？',
+      settingsLead: '改完立即生效，不用重启。', backToTodo: '返回待办', servers: '连接', add: '添加', test: '测试', editServer: '编辑', remove: '移除', confirmRemove: '确认移除？',
       account: '账号 {user}', tokenSet: '令牌已设置', tokenMissing: '没有令牌', tokenBad: '令牌已失效', ok: '正常', unreachable: '连不上',
-      addServerFirst: '先添加一台服务器。', chooseServer: '服务器', repoLabel: '仓库', color: '颜色', enabled: '启用 {name}', prepare: '准备仓库', reorder: '拖动或按上下键调整顺序：{name}',
+      addServerFirst: '先添加一个连接。', chooseServer: '连接', repoLabel: '仓库', color: '颜色', enabled: '启用 {name}', prepare: '准备仓库', reorder: '拖动或按上下键调整顺序：{name}',
       removeNote: '移除项目只是从待办里拿掉，不会动仓库。停用后不显示，配置保留。', change: '更换', choose: '选择', noInbox: '还没有设置收件箱',
       preferences: '偏好', timeZone: '时区', followSystem: '跟随系统（{zone}）', zoneHelp: '决定「今天」和「逾期」怎么算。',
       configSummary: '待办的服务器、项目和时区设置', prepared: '仓库已准备好', nothingToDo: '不需要改动',
       repeat: '重复', repeatNone: '不重复', repeatNeedDate: '先添加日期', skipOnce: '跳过这次', rolled: '已完成「{title}」这一次，下次 {date}', rolledSteps: '已完成「{title}」这一次，步骤已清空，下次 {date}', batchRolled: '已完成 {n} 条，其中 {r} 条重复待办排到了下一次', undoRolled: '撤销重复项', repeatByWeek: '按所选星期重复', repeatByMonth: '按所选日期重复', clearDateAll: '清除日期（同时取消重复和提醒）', remindDenied: '系统通知被拒绝了。到「系统设置 → 通知 → DeepSeek Harness」里允许后再试。', skipped: '已跳过「{title}」，下次 {date}', undone: '已撤销', rollRecord: '完成记录',
       remind: '提醒', remindNone: '不提醒', remindTime: '其他时间', remindTitle: '待办提醒', remindMany: '{n} 条待办到时间了', remindSection: '提醒', remindHelp: '到点在这台电脑上弹系统通知。关掉窗口仍会提醒，退出 DSH 后不响，下次打开补发 24 小时内的。', remindTest: '发送测试通知', remindTestBody: '看到这条说明提醒可以正常弹出。点一下应该回到待办页面。', remindSent: '已发送。没看到弹窗的话，到「系统设置 → 通知 → DeepSeek Harness」里允许通知。', remindUnavailable: '这个页面弹不了系统通知，请在 DSH 桌面应用里使用。',
-      attachments: '附件', addFile: '添加图片或文件', dropHint: '也可以拖进来，或直接粘贴截图', dropNow: '松手上传', uploading: '正在上传 {name}…', tooBig: '{name} 超过 50 MB，没有上传', uploadFailed: '{name} 没传上去：{reason}', download: '下载', downloadFailed: '下载失败：{reason}', removeFile: '删除 {name}', viewImage: '查看大图 {name}', imageFailed: '图片读不出来，可以在 Gitea 里打开', screenshot: '截图',
+      attachments: '附件', addFile: '添加图片或文件', dropHint: '也可以拖进来，或直接粘贴截图', dropNow: '松手上传', uploading: '正在上传 {name}…', tooBig: '{name} 超过 50 MB，没有上传', uploadFailed: '{name} 没传上去：{reason}', download: '下载', downloadFailed: '下载失败：{reason}', removeFile: '删除 {name}', viewImage: '查看大图 {name}', imageFailed: '图片读不出来，可以在 {source} 里打开', screenshot: '截图',
       every_day: '每天', every_week: '每周', every_month: '每月', every_year: '每年', everyN_day: '每 {n} 天', everyN_week: '每 {n} 周', everyN_month: '每 {n} 个月', everyN_year: '每 {n} 年',
       repeatOnWeek: '每周{days}', repeatOnMonth: '每月 {days} 号', repeatDays: '（{days}）', listSeparator: '、', pickWeekdays: '星期几（可多选）', pickMonthDays: '几号（可多选）', weekShort: '周{w}',
       follow: '跟进', followNone: '不跟进', followNoRepeat: '重复待办不能设跟进', followNoState: '还没有状态', followNever: '还没查过', followLast: '{date} {result}', followNext: '下次 {date}', followUntil: '到 {date} 为止',
@@ -94,9 +95,10 @@ window.__ModuleLoader__.load({
       followHow: '在正文写一节「## 跟进」，说明去哪查、什么算变化，AI 才知道怎么查。', followOff: '每日巡查没有打开，不会自动查。', followOffLink: '去打开', followPaused: '每日巡查现在没在运行，不会自动查。',
       notice_changed: '跟进有变化：{state}', notice_failed: '连续几次没查成，需要看一下', notice_expired: '跟进到期，仍没有结果', noticeMany: '{n} 条待办有新情况',
       followSub: '等外部结果的事，每天自动查', followGroup_changed: '有变化', followGroup_failed: '没查成', followGroup_same: '没有新变化', followGroup_never: '还没查', followGroup_stopped: '已停止',
-      emptyFollow: '没有在跟进的事', emptyFollowHint: '在待办详情里设「跟进」，或对 AI 说「这个每天帮我查一下」。', checkNow: '现在查一遍', checking_follow: '正在查…', allChecked: '今天都查过了', view: '查看', unchanged: '另有 {n} 条没变化', allFollow: '全部跟进',
+      followNavNews: '{n} 条在跟进，{m} 条有新情况', followNavEnded: '{m} 条有新情况',
+      emptyFollow: '没有在跟进的事', emptyFollowHint: '在待办详情里设「跟进」，或对 AI 说「这个每天帮我查一下」。', checkNow: '现在查一遍', checking_follow: '正在查…', allChecked: '今天都查过了',
       briefName: '今日简报', briefAt: '{time} 更新', briefRunning: '正在整理今天的简报…', briefUpdating: '正在更新…', briefNext: '今天的简报 {time} 生成', briefIdle: '今天的简报还没生成', briefFailed: '这次没有生成出简报，可以看过程或再试一次。', briefStopped: '每日简报现在没在运行。', briefNow: '现在生成', briefRefresh: '现在更新', briefRetry: '重试',
-      briefFocus: '重点', briefStep: '第一步：{step}', briefAdjust: '建议调整', briefFollow: '外部进度', briefRoutine: '每天例行', briefReview: '周复盘（{date}）', briefEmpty: '今天没有特别要排的事。', moveTo: '改到 {date}', moved: '「{title}」已改到 {date}', seeRun: '看过程', oldReviews: '往期周复盘（在 Gitea 打开）', fold: '收起', unfold: '展开',
+      briefFocus: '今天先做', briefStep: '第一步', briefAdjust: '建议调整', briefAdvice: '建议', restOverdue: '其余逾期', restToday: '其余今天到期', briefRoutine: '每天例行', briefReview: '周复盘（{date}）', briefEmpty: '今天没有特别要排的事。', moveTo: '改到 {date}', moved: '「{title}」已改到 {date}', seeRun: '看过程', oldReviews: '往期周复盘（在 {source} 打开）', fold: '收起', unfold: '展开', foldBrief: '收起简报，只看清单', unfoldBrief: '展开简报',
       briefNotice: '今日简报好了',
       daily: '每天自动做', dailyHelp: '到点让 AI 做，结果直接显示在待办里，不用去会话里翻。每次会用一些 token；DSH 没运行时不做，下次打开补最近一次。工作区在自动化任务里改，模型在对应的会话里换。',
       daily_patrol: '每日巡查', daily_brief: '每日简报', dailyHelp_patrol: '查一遍设了「跟进」的待办：没变化只记一笔，有变化才通知。只查和记录，不会替你提交或回复。', dailyHelp_brief: '整理今天的重点和改期建议，周日加周复盘。只写简报，不改待办。简报存在收件箱里；多台电脑只在一台打开。',
@@ -121,7 +123,7 @@ window.__ModuleLoader__.load({
       colorNames: 'Blue,Green,Purple,Orange,Pink,Teal,Yellow,Indigo', commonZones: 'Common', allZones: 'All time zones',
       st_idea: 'Idea', st_ready: 'To do', st_: 'To do', st_doing: 'In progress', st_review: 'To review', st_blocked: 'Blocked', st_done: 'Done', st_wontdo: 'Won’t do',
       by_me: 'You', by_ai: 'AI', by_both: 'AI drafts', by_none: 'Unassigned', type_feature: 'Feature', type_bug: 'Bug', type_task: 'Task',
-      markDone: 'Mark done', reopen: 'Reopen', changeDate: 'Change date', askAi: 'Hand to AI', openGitea: 'Open in Gitea', more: 'More', wontdo: 'Won’t do', finish: 'Done',
+      markDone: 'Mark done', reopen: 'Reopen', changeDate: 'Change date', askAi: 'Hand to AI', openSource: 'Open in {source}', more: 'More', wontdo: 'Won’t do', finish: 'Done',
       undated: '{n} items have no date', arrange: 'Schedule them', emptyHere: 'Nothing here yet', emptyProject: 'Press N to add one, or ask the AI in any session.',
       todayDone: 'All clear for today', todayDoneHint: 'See Upcoming for what is next.', showMore: '{n} more', emptyIdea: 'Park ideas here; turn them into to-dos later.',
       completed: 'Completed “{title}”', markedWontdo: 'Marked won’t do “{title}”', undo: 'Undo', saved: 'Saved', created: 'Added', createdIn: 'Added to {name}',
@@ -138,26 +140,27 @@ window.__ModuleLoader__.load({
       emptyPlans: 'No plans yet', emptyPlansHint: 'Ask the AI in any session to create a plan.',
       move: 'Move to', laneMore: '{n} more', laneAdd: 'Add to {name}', laneEmpty: 'Empty',
       aiPrompt: 'Work on this to-do: {project} #{number} "{title}".\nRead it with todo_hub_read (view=task, project={repo}, number={number}) and move it forward: prepare what you can, and tell me how to do the parts only I can do. I will publish and send messages myself. Write progress back with todo_hub_write.',
-      welcome: 'Set up To-do', welcomeLead: 'Your to-dos live in your own Gitea. Connect once, four steps.',
-      step1: 'Connect Gitea', step2: 'Pick an inbox', step3: 'Pick projects', step4: 'Prepare', nextStep: 'Next', prevStep: 'Back', skip: 'Skip', later: 'Not now', start: 'Confirm and start', finishNow: 'Start',
-      serverName: 'Name', serverUrl: 'Server URL', token: 'Access token', tokenKeep: 'Leave empty to keep the current token',
-      tokenHelp: 'Create it in Gitea under Settings → Applications. Allow all repositories and organisations, with: issue read and write, repository read, user read.',
+      welcome: 'Set up To-do', welcomeLead: 'Your to-dos live in your own Gitea or GitHub repositories. Connect once, four steps.',
+      step1: 'Connect', step2: 'Pick an inbox', step3: 'Pick projects', step4: 'Prepare', nextStep: 'Next', prevStep: 'Back', skip: 'Skip', later: 'Not now', start: 'Confirm and start', finishNow: 'Start',
+      sourceType: 'Source', serverName: 'Name', serverUrl: 'Server URL', token: 'Access token', tokenKeep: 'Leave empty to keep the current token',
+      tokenHelp_github: 'Use a fine-grained token: choose the owner, select only the repositories you need, and set Issues to read and write. One token covers one account or organisation; add another connection for more.',
+      tokenHelp_gitea: 'Create it in Gitea under Settings → Applications. Allow all repositories and organisations, with: issue read and write, repository read, user read.',
       tokenStore: 'The token is kept only in the DSH credential store.', openTokenPage: 'Open token page', testConn: 'Test connection', connected: 'Connected as {user}',
-      insecure: 'This address uses http, so the token is sent unencrypted.', defaultServerName: 'My Gitea', testing: 'Connecting…', saving: 'Saving…',
+      insecure: 'This address uses http, so the token is sent unencrypted.', defaultServerName: 'My {source}', testing: 'Connecting…', saving: 'Saving…',
       inboxHelp: 'Things that belong to no project go to the inbox. Pick a private repository for it.', searchRepo: 'Search repositories', private: 'Private', public: 'Public',
-      publicWarn: 'This repository is public: anyone can read the to-dos in it. Prefer a private one.', noRepo: 'No repository found', newRepo: 'Create one in Gitea', reload: 'Reload',
+      publicWarn: 'Anyone can read the to-dos in a public repository. Pick a private one to keep them to yourself.', noRepo: 'No repository found', newRepo: 'Create one in {source}', reload: 'Reload',
       displayName: 'Display name', localDir: 'Local folder', noLocalDir: 'No local folder', dirHelp: '“Hand to AI” starts a session in this folder. You can set it later.',
       pickedCount: '{n} projects selected', prepareHelp: 'Status, type and priority are stored as labels. Repositories that are missing some are only written to after you confirm. Existing items are not changed.',
       willCreate: '{n} labels to create or adjust', isReady: 'Ready', checking: 'Checking…', showDetail: 'Details', hideDetail: 'Hide',
-      settingsLead: 'Changes apply immediately.', backToTodo: 'Back', servers: 'Servers', add: 'Add', test: 'Test', editServer: 'Edit', remove: 'Remove', confirmRemove: 'Confirm removal?',
+      settingsLead: 'Changes apply immediately.', backToTodo: 'Back', servers: 'Connections', add: 'Add', test: 'Test', editServer: 'Edit', remove: 'Remove', confirmRemove: 'Confirm removal?',
       account: 'as {user}', tokenSet: 'token set', tokenMissing: 'no token', tokenBad: 'Token rejected', ok: 'OK', unreachable: 'Unreachable',
-      addServerFirst: 'Add a server first.', chooseServer: 'Server', repoLabel: 'Repository', color: 'Color', enabled: 'Enable {name}', prepare: 'Prepare', reorder: 'Drag or use arrow keys to reorder {name}',
+      addServerFirst: 'Add a connection first.', chooseServer: 'Connection', repoLabel: 'Repository', color: 'Color', enabled: 'Enable {name}', prepare: 'Prepare', reorder: 'Drag or use arrow keys to reorder {name}',
       removeNote: 'Removing a project only takes it off this list; the repository is untouched. Disabled projects are hidden.', change: 'Change', choose: 'Choose', noInbox: 'No inbox yet',
       preferences: 'Preferences', timeZone: 'Time zone', followSystem: 'System ({zone})', zoneHelp: 'Decides what counts as today and overdue.',
       configSummary: 'Servers, projects and time zone for To-do', prepared: 'Repository prepared', nothingToDo: 'Nothing to change',
       repeat: 'Repeat', repeatNone: 'Does not repeat', repeatNeedDate: 'Add a date first', skipOnce: 'Skip this time', rolled: 'Completed this “{title}”, next {date}', rolledSteps: 'Completed this “{title}”, steps unticked, next {date}', batchRolled: '{n} completed, {r} repeating ones moved to the next date', undoRolled: 'Undo repeats', repeatByWeek: 'Repeat on these weekdays', repeatByMonth: 'Repeat on these days', clearDateAll: 'Clear date (also removes repeat and reminder)', remindDenied: 'Notifications are blocked. Allow them under System Settings → Notifications → DeepSeek Harness.', skipped: 'Skipped “{title}”, next {date}', undone: 'Undone', rollRecord: 'Completion',
       remind: 'Reminder', remindNone: 'No reminder', remindTime: 'Other time', remindTitle: 'To-do reminder', remindMany: '{n} to-dos are due', remindSection: 'Reminders', remindHelp: 'Shows a system notification on this computer. Closing the window keeps reminders; quitting DSH stops them, and those missed in the last 24 hours are shown on the next start.', remindTest: 'Send a test notification', remindTestBody: 'Reminders work if you can see this. Clicking it should open the To-do page.', remindSent: 'Sent. If nothing appeared, allow notifications under System Settings → Notifications → DeepSeek Harness.', remindUnavailable: 'This page cannot show system notifications. Use the DSH desktop app.',
-      attachments: 'Attachments', addFile: 'Add images or files', dropHint: 'You can also drop files here or paste a screenshot', dropNow: 'Drop to upload', uploading: 'Uploading {name}…', tooBig: '{name} is over 50 MB and was not uploaded', uploadFailed: '{name} was not uploaded: {reason}', download: 'Download', downloadFailed: 'Download failed: {reason}', removeFile: 'Delete {name}', viewImage: 'View {name}', imageFailed: 'Cannot show this image. Open it in Gitea.', screenshot: 'Screenshot',
+      attachments: 'Attachments', addFile: 'Add images or files', dropHint: 'You can also drop files here or paste a screenshot', dropNow: 'Drop to upload', uploading: 'Uploading {name}…', tooBig: '{name} is over 50 MB and was not uploaded', uploadFailed: '{name} was not uploaded: {reason}', download: 'Download', downloadFailed: 'Download failed: {reason}', removeFile: 'Delete {name}', viewImage: 'View {name}', imageFailed: 'Cannot show this image. Open it in {source}.', screenshot: 'Screenshot',
       every_day: 'Daily', every_week: 'Weekly', every_month: 'Monthly', every_year: 'Yearly', everyN_day: 'Every {n} days', everyN_week: 'Every {n} weeks', everyN_month: 'Every {n} months', everyN_year: 'Every {n} years',
       repeatOnWeek: 'Weekly on {days}', repeatOnMonth: 'Monthly on {days}', repeatDays: ' ({days})', listSeparator: ', ', pickWeekdays: 'Weekdays', pickMonthDays: 'Days of the month', weekShort: '{w}',
       follow: 'Follow-up', followNone: 'No follow-up', followNoRepeat: 'Not available for repeating to-dos', followNoState: 'No status yet', followNever: 'Not checked yet', followLast: '{date} {result}', followNext: 'next {date}', followUntil: 'until {date}',
@@ -165,9 +168,10 @@ window.__ModuleLoader__.load({
       followHow: 'Add a “## Follow-up” section to the description saying where to look and what counts as a change.', followOff: 'The daily check is off, so nothing is checked automatically.', followOffLink: 'Turn on', followPaused: 'The daily check is not running, so nothing is checked automatically.',
       notice_changed: 'Follow-up changed: {state}', notice_failed: 'Several checks in a row failed', notice_expired: 'Follow-up expired without an outcome', noticeMany: '{n} to-dos have news',
       followSub: 'Waiting on outside results, checked daily', followGroup_changed: 'Changed', followGroup_failed: 'Check failed', followGroup_same: 'Nothing new', followGroup_never: 'Not checked yet', followGroup_stopped: 'Stopped',
-      emptyFollow: 'Nothing to follow up', emptyFollowHint: 'Set “Follow-up” on a to-do, or ask the AI to check something daily.', checkNow: 'Check now', checking_follow: 'Checking…', allChecked: 'All checked today', view: 'View', unchanged: '{n} more unchanged', allFollow: 'All follow-ups',
+      followNavNews: '{n} being followed, {m} with news', followNavEnded: '{m} with news',
+      emptyFollow: 'Nothing to follow up', emptyFollowHint: 'Set “Follow-up” on a to-do, or ask the AI to check something daily.', checkNow: 'Check now', checking_follow: 'Checking…', allChecked: 'All checked today',
       briefName: 'Today’s brief', briefAt: 'Updated {time}', briefRunning: 'Writing today’s brief…', briefUpdating: 'Updating…', briefNext: 'Today’s brief is due {time}', briefIdle: 'No brief for today yet', briefFailed: 'No brief came out of the last run. See what happened or try again.', briefStopped: 'The daily brief is not running.', briefNow: 'Write now', briefRefresh: 'Update now', briefRetry: 'Retry',
-      briefFocus: 'Focus', briefStep: 'First: {step}', briefAdjust: 'Suggested changes', briefFollow: 'Follow-ups', briefRoutine: 'Daily routine', briefReview: 'Weekly review ({date})', briefEmpty: 'Nothing needs special attention today.', moveTo: 'Move to {date}', moved: '“{title}” moved to {date}', seeRun: 'See the run', oldReviews: 'Past reviews (open in Gitea)', fold: 'Collapse', unfold: 'Expand',
+      briefFocus: 'Do first', briefStep: 'First step', briefAdjust: 'Suggested changes', briefAdvice: 'Suggestion', restOverdue: 'Also overdue', restToday: 'Also due today', briefRoutine: 'Daily routine', briefReview: 'Weekly review ({date})', briefEmpty: 'Nothing needs special attention today.', moveTo: 'Move to {date}', moved: '“{title}” moved to {date}', seeRun: 'See the run', oldReviews: 'Past reviews (open in {source})', fold: 'Collapse', unfold: 'Expand', foldBrief: 'Hide the brief, show the plain list', unfoldBrief: 'Show the brief',
       briefNotice: 'Today’s brief is ready',
       daily: 'Done daily', dailyHelp: 'The AI does these on time and the results show up in To-do, so there is no session to dig through. Each run uses some tokens. Nothing runs while DSH is closed; the latest missed run happens on the next start. Change the workspace in automation tasks, and the model in that session.',
       daily_patrol: 'Daily check', daily_brief: 'Daily brief', dailyHelp_patrol: 'Checks every to-do with a follow-up. No change is only recorded; changes notify you. It never submits or replies for you.', dailyHelp_brief: 'Sums up today’s focus and date suggestions, plus a weekly review on Sundays. It never changes to-dos. Stored in your inbox; turn it on on one computer only.',
@@ -220,13 +224,21 @@ window.__ModuleLoader__.load({
         .map((task) => ({ id: `${task.key}@follow`, at: task.follow.notice.at, kind: task.follow.notice.kind, task })),
     ];
     const hasNews = (task, now) => task.state === 'open' && task.follow?.notice?.kind === 'changed' && now - task.follow.notice.at < CHANGED_WINDOW;
+    /** 跟进里需要看一眼的情况：48 小时内的变化或到期，或最近一次没查成。 */
+    const followNews = (task, now) => {
+      if (task.state !== 'open' || !task.follow) return null;
+      if (hasNews(task, now)) return 'changed';
+      if (task.follow.notice?.kind === 'expired' && now - task.follow.notice.at < CHANGED_WINDOW) return 'expired';
+      return !task.follow.ended && task.follow.last?.result === 'failed' ? 'failed' : null;
+    };
 
     /** 当天第一次生成时通知一次，当天重写不再弹。 */
     const briefNotice = (brief, now) => (brief && brief.first <= now && now - brief.first < REMIND_WINDOW
       ? { id: `brief@${brief.date}`, at: brief.first, kind: 'brief' } : null);
 
     const FOLLOW_GROUPS = ['changed', 'failed', 'same', 'never', 'stopped'];
-    const followGroup = (task, now) => (task.follow.ended ? 'stopped' : hasNews(task, now) ? 'changed'
+    // 有了最终结果的会同时停止跟进，刚出结果时仍要排在「有变化」里。
+    const followGroup = (task, now) => (hasNews(task, now) ? 'changed' : task.follow.ended ? 'stopped'
       : task.follow.last?.result === 'failed' ? 'failed' : task.follow.last ? 'same' : 'never');
     const followSections = (tasks, now) => {
       const following = tasks.filter((task) => task.state === 'open' && task.follow)
@@ -241,6 +253,23 @@ window.__ModuleLoader__.load({
 
     const isOpen = (task) => task.state === 'open';
     const isActive = (task) => task.state === 'open' && task.status !== 'idea';
+    const isUpcoming = (task, today) => isActive(task) && !!task.due && task.due > today;
+
+    /** 侧栏各项的数量：还没处理完的条数，不受页面筛选和搜索影响。 */
+    function navCounts(data, now) {
+      const open = data.tasks.filter(isActive);
+      const byKey = new Map(data.tasks.map((task) => [task.key, task]));
+      return {
+        today: [...data.buckets.overdue, ...data.buckets.today].filter((key) => byKey.get(key) && isOpen(byKey.get(key))).length,
+        upcoming: data.tasks.filter((task) => isUpcoming(task, data.today)).length,
+        all: open.length,
+        idea: data.tasks.filter((task) => isOpen(task) && task.status === 'idea').length,
+        plans: data.plans.filter((plan) => plan.state === 'open').length,
+        follow: data.tasks.filter((task) => isOpen(task) && task.follow && !task.follow.ended).length,
+        followNews: data.tasks.filter((task) => followNews(task, now)).length,
+        projects: Object.fromEntries(data.projects.map((p) => [p.id, open.filter((task) => task.projectId === p.id).length])),
+      };
+    }
 
     function matches(task, filters) {
       if (filters.project && task.projectId !== filters.project) return false;
@@ -274,7 +303,7 @@ window.__ModuleLoader__.load({
         out = [section('overdue', ['overdue'], bucket('overdue'), 'red'), section('today', ['dueToday'], bucket('today')),
           section('doing', ['doing'], bucket('doing')), section('review', ['review'], bucket('review'))];
       } else if (view === 'upcoming') {
-        const later = pick(data.tasks.filter((t) => isActive(t) && t.due && t.due > data.today));
+        const later = pick(data.tasks.filter((t) => isUpcoming(t, data.today)));
         const days = [...new Set(later.map((t) => t.due))].sort();
         out = days.map((day) => section(day, ['day', day], later.filter((t) => t.due === day)));
       } else if (view === 'all') {
@@ -296,6 +325,30 @@ window.__ModuleLoader__.load({
         out.push(section('loose', [plans.length ? 'loose' : 'todo'], pick(mine.filter((t) => !t.plan || !inPlan.has(t.plan.id)))));
       }
       return out.filter((s) => s.tasks.length);
+    }
+
+    /**
+     * 把简报并进「今天」：重点单独排在最前，其余分组不再重复列；建议挂在对应的待办上，清单里没有的另成一组。
+     * 待办改过日期或做完后，建议作废。
+     */
+    function mergeBrief(sections, data) {
+      const { brief } = data;
+      const byKey = new Map(data.tasks.map((task) => [task.key, task]));
+      const focus = (brief?.focus ?? []).flatMap((item) => (byKey.has(item.key) ? [{ item, task: byKey.get(item.key) }] : []));
+      const advice = new Map((brief?.adjust ?? []).filter((item) => {
+        const task = byKey.get(item.key);
+        return task && isOpen(task) && (task.due ?? null) === item.from;
+      }).map((item) => [item.key, item]));
+      const taken = new Set(focus.map(({ task }) => task.key));
+      const REST = { overdue: 'restOverdue', today: 'restToday' };
+      const rest = sections.map((s) => {
+        const tasks = s.tasks.filter((task) => !taken.has(task.key));
+        return tasks.length < s.tasks.length && REST[s.id] ? { ...s, title: [REST[s.id]], tasks } : { ...s, tasks };
+      }).filter((s) => s.tasks.length);
+      const shown = new Set([...taken, ...rest.flatMap((s) => s.tasks.map((task) => task.key))]);
+      const extra = [...advice.keys()].filter((key) => !shown.has(key)).map((key) => byKey.get(key));
+      if (extra.length) rest.push({ id: 'adjust', title: ['briefAdjust'], tasks: extra });
+      return { focus, rest, advice };
     }
 
     const LANES = ['ready', 'doing', 'review', 'blocked', 'done'];
@@ -769,6 +822,7 @@ window.__ModuleLoader__.load({
 .th-item>span:not(.n){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-item .n{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400}
 .th-item .n.red{color:var(--red-text);font-weight:600}
+.th-item .th-news{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--warn);vertical-align:middle}
 .th-nav-head{display:flex;align-items:center;padding:18px 8px 4px;font-size:11px;font-weight:600;color:var(--dim)}
 .th-nav-head button{margin-left:auto;color:var(--dim);border-radius:6px;padding:2px}
 .th .th-nav-head button:hover{background:var(--hover);color:var(--fg)}
@@ -952,23 +1006,33 @@ window.__ModuleLoader__.load({
 .th-planhead small{font-weight:400;font-size:12px;color:var(--dim);margin-left:auto}
 .th-bar{display:block;height:6px;border-radius:9px;background:var(--sel);margin:12px 0 8px;overflow:hidden}
 .th-bar>i{display:block;height:100%;background:var(--success);border-radius:9px}
-.th-brief{margin-top:16px;border:1px solid var(--line2);border-radius:12px;background:var(--card);padding:8px 12px 10px}
-.th-brief-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px}
-.th-brief-head h2{font-size:14px;font-weight:700}
-.th-brief-head .th-meta{margin:0}
-.th .th-brief-head .th-fold{display:inline-flex;align-items:center;gap:6px}
-.th-fold svg{transform:rotate(180deg);transition:transform .15s;color:var(--dim)}
-.th-fold[aria-expanded=true] svg{transform:rotate(-90deg)}
-.th-brief h3{font-size:11.5px;font-weight:700;color:var(--dim);margin:12px 0 2px}
-.th-brief-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;overflow-wrap:anywhere}
-.th-brief-row+.th-brief-row{border-top:1px solid var(--line)}
-.th-brief-row .th-body>p{margin-top:2px;font-size:13px;color:var(--fg2)}
-.th .th-title-btn{text-align:left;font-weight:600}
+.th-sec-head .th-spacer+span{font-weight:400;font-size:12px;color:var(--dim)}
+.th .th-sec-head .th-ib{height:24px;min-width:24px;padding:0 4px;color:var(--dim)}
+.th .th-sec-head .th-btn{margin-bottom:2px;font-weight:400}
+.th-fold svg{transform:rotate(-90deg);transition:transform .15s}
+.th-fold[aria-expanded=true] svg{transform:rotate(90deg)}
+.th-row.noted{flex-wrap:wrap;row-gap:4px}
+.th-row.noted>.th-body{flex-basis:0}
+.th-row.focus{row-gap:0}
+.th-row.focus:not(.closed) .th-name{font-weight:600}
+.th-under{flex:0 0 100%;min-width:0;padding-left:28px;font-size:13px;color:var(--fg2);overflow-wrap:anywhere}
+.th-under b{font-weight:600;color:var(--fg);margin-right:8px}
+.th-advice{display:flex;align-items:center;gap:12px}
+.th-advice>span{flex:1;min-width:0;font-size:12.5px}
+.th-advice>.th-btn{flex:none;color:var(--fg)}
+.th-reason{font-size:12px;color:var(--dim);margin-bottom:2px}
+.th-reason>span{margin-right:10px;white-space:nowrap}
+.th-reason .th-dot{margin-right:5px}
+.th-copy{display:flex;align-items:flex-start;gap:4px;margin-top:6px;border-radius:8px;background:var(--faint);cursor:default}
+.th .th-copy-text{flex:1;min-width:0;padding:5px 0 5px 10px;text-align:left;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .th-copy-text[aria-expanded=true]{white-space:pre-wrap;padding:8px 0 8px 10px}
+.th-info{display:flex;gap:10px;padding:9px 6px 9px 4px;position:relative;font-size:12.5px;color:var(--fg2);overflow-wrap:anywhere}
+.th-info::before{content:'';position:absolute;top:0;left:32px;right:6px;border-top:1px solid var(--line)}
+.th-sec-head+.th-info::before{display:none}
+.th-info>svg{width:18px;margin-top:1px;color:var(--dim)}
+.th-info b{font-weight:600;color:var(--fg);margin-right:8px}
+.th .th-title-btn{text-align:left;font-weight:600;color:var(--fg);margin-right:8px}
 .th .th-title-btn:hover{text-decoration:underline;text-underline-offset:2px}
-.th .th-title-btn.done{text-decoration:line-through;color:var(--dim);font-weight:400}
-.th-brief .th-code{margin:6px 0 2px}
-.th-brief-text{margin-top:2px;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
-.th-brief-row>.th-btn{flex:none}
 .th-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--fg2);margin-top:2px;overflow-wrap:anywhere}
 .th-page{flex:1;min-width:0;overflow:auto;padding:36px 28px 60px}
 .th-sheet{max-width:640px;margin:0 auto}
@@ -1248,6 +1312,7 @@ window.__ModuleLoader__.load({
 
       // ------------------------------------------------------------ 操作
       const projectOf = (data, id) => data.projects.find((p) => p.id === id);
+      const sourceName = (data, project) => data.servers.find((s) => s.id === project?.serverId)?.source ?? 'Gitea';
       const writable = (state, task) => {
         const project = projectOf(state.data, task.projectId);
         return !state.stale && !!project?.ready && !project.error;
@@ -1368,15 +1433,27 @@ window.__ModuleLoader__.load({
           task.by ? h('span', null, t(`by_${task.by}`)) : null);
       }
 
-      function Row({ task, state, ui }) {
+      /** 可复制的文案：平时一行，点开看全文。 */
+      function CopyLine({ value }) {
+        const [open, setOpen] = useState(false);
+        return h('div', { className: 'th-copy', onClick: (e) => e.stopPropagation() },
+          h('button', { type: 'button', className: 'th-copy-text', 'aria-expanded': open, title: t(open ? 'fold' : 'unfold'), onClick: () => setOpen(!open) }, value),
+          h(CopyButton, { value }));
+      }
+
+      /** focus、advice 是简报对这条待办的说明和建议。 */
+      function Row({ task, state, ui, focus, advice }) {
         const menu = useContext(MenuContext);
         const { picking, picked } = ui;
         const chosen = picked.has(task.key);
         const due = isOpen(task) ? dueText(task.due, state.data.today) : { text: task.closed ? shortDate(task.closed) : '', tone: '' };
         const activate = () => (picking ? ui.toggle(task.key) : ui.open(task.key));
         const canWrite = writable(state, task) && !state.pending[task.key];
+        const project = focus ? projectOf(state.data, task.projectId) : null;
+        const steps = focus && isOpen(task) && !picking;
+        const advised = advice && isOpen(task) && !picking;
         return h('div', {
-          className: `th-row${state.pending[task.key] ? ' pending' : ''}${isOpen(task) ? '' : ' closed'}${ui.sel === task.key || chosen ? ' sel' : ''}`,
+          className: `th-row${focus ? ' focus' : ''}${focus || advised ? ' noted' : ''}${state.pending[task.key] ? ' pending' : ''}${isOpen(task) ? '' : ' closed'}${ui.sel === task.key || chosen ? ' sel' : ''}`,
           tabIndex: 0, 'data-key': task.key, onClick: activate,
           onKeyDown: (e) => {
             if (e.target !== e.currentTarget) return;
@@ -1391,7 +1468,7 @@ window.__ModuleLoader__.load({
           : h(CheckButton, { task, state }),
         h('div', { className: 'th-body' },
           h('div', { className: 'th-name' }, task.title),
-          h(Meta, { task, state, showProject: ui.showProject, showPlan: ui.showPlan, showDone: ui.searching })),
+          focus ? null : h(Meta, { task, state, showProject: ui.showProject, showPlan: ui.showPlan, showDone: ui.searching })),
         picking || !isOpen(task) ? null : h('div', { className: 'th-acts', onClick: (e) => e.stopPropagation() },
           h('button', {
             type: 'button', className: 'th-ib', disabled: !canWrite, title: t('changeDate'), 'aria-label': `${t('changeDate')}：${task.title}`,
@@ -1401,12 +1478,21 @@ window.__ModuleLoader__.load({
             type: 'button', className: 'th-ib', title: t('askAi'), 'aria-label': `${t('askAi')}：${task.title}`,
             disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, projectOf(state.data, task.projectId)),
           }, icon('spark', 14))),
-        due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null);
+        due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null,
+        focus ? h('div', { className: 'th-under' },
+          h('div', { className: 'th-reason' }, project ? h('span', null, dot(project.color), project.name) : null, focus.reason),
+          steps && focus.step ? h('div', null, h('b', null, t('briefStep')), focus.step) : null,
+          steps && focus.copy ? h(CopyLine, { value: focus.copy }) : null) : null,
+        advised ? h('div', { className: 'th-under th-advice' }, h('span', null, h('b', null, t('briefAdvice')), advice.reason),
+          h('button', {
+            type: 'button', className: 'th-btn small', disabled: !canWrite,
+            onClick: (e) => { e.stopPropagation(); void (advice.wontdo ? closeTask(task, 'wontdo') : moveDue(task, advice.to)); },
+          }, advice.wontdo ? t('wontdo') : t('moveTo', { date: shortDate(advice.to) }))) : null);
       }
 
       const Empty = ({ title, hint, mark }) => h('div', { className: 'th-empty' }, mark ? icon(mark, 34) : null, h('strong', null, title), hint);
 
-      function Sections({ sections, state, ui, limit }) {
+      function Sections({ sections, state, ui, limit, advice }) {
         const [all, setAll] = useState(false);
         let budget = all || !limit ? Infinity : limit;
         const total = sections.reduce((n, s) => n + s.tasks.length, 0);
@@ -1419,7 +1505,7 @@ window.__ModuleLoader__.load({
           shown.map((s) => h('section', { key: s.id, className: 'th-sec' },
             h('div', { className: `th-sec-head${s.tone ? ` ${s.tone}` : ''}` },
               h('h2', null, sectionTitle(s.title, state.data.today)), h('span', { className: 'n' }, s.tasks.length)),
-            s.shownTasks.map((task) => h(Row, { key: task.key, task, state, ui })))),
+            s.shownTasks.map((task) => h(Row, { key: task.key, task, state, ui, advice: advice?.get(task.key) })))),
           !all && limit && total > limit
             ? h('div', { className: 'th-actions' }, h('button', { type: 'button', className: 'th-btn small', onClick: () => setAll(true) }, t('showMore', { n: total - limit })))
             : null);
@@ -1671,13 +1757,13 @@ window.__ModuleLoader__.load({
       }
 
       /** 附件清单；onRemove 省略时只读。 */
-      function Files({ assets, task, commentId, onZoom, onRemove, disabled }) {
+      function Files({ assets, task, source, commentId, onZoom, onRemove, disabled }) {
         const [broken, setBroken] = useState({});
         if (!assets?.length) return null;
         return h('div', { className: 'th-files' }, assets.map((asset) => {
           const url = assetUrl(task, asset, commentId);
           return h('div', { key: asset.id, className: 'th-file' },
-            !IMAGE_NAME.test(asset.name) ? null : broken[asset.id] ? h('div', { className: 'th-file-missing' }, t('imageFailed'))
+            !IMAGE_NAME.test(asset.name) ? null : broken[asset.id] ? h('div', { className: 'th-file-missing' }, t('imageFailed', { source }))
               : h('button', { type: 'button', className: 'th-preview', 'aria-label': t('viewImage', { name: asset.name }), onClick: () => onZoom({ url, name: asset.name }) },
                 h('img', { src: url, alt: asset.name, loading: 'lazy', onError: () => setBroken((b) => ({ ...b, [asset.id]: true })) })),
             h('div', { className: 'th-file-line' }, icon('clip', 13), h('span', { className: 'name', title: asset.name }, asset.name),
@@ -1743,8 +1829,10 @@ window.__ModuleLoader__.load({
         }, [task.updated, attempt]);
 
         const project = projectOf(state.data, task.projectId);
+        const source = sourceName(state.data, project);
         const pending = !!state.pending[task.key];
         const canWrite = writable(state, task);
+        const canAttach = !!project?.supports?.attachments;
         const locked = !canWrite || pending;
         const open = isOpen(task);
         const current = { ...task, updated: detail && detail.updated > task.updated ? detail.updated : task.updated };
@@ -1814,7 +1902,7 @@ window.__ModuleLoader__.load({
           await store.act(task.key, { ...ref(task), action: 'removeAsset', assetId: asset.id });
           setAttempt((n) => n + 1);
         };
-        const hasFiles = (e) => canWrite && [...e.dataTransfer.types].includes('Files');
+        const hasFiles = (e) => canWrite && canAttach && [...e.dataTransfer.types].includes('Files');
         const addNote = async () => {
           const result = await store.act(task.key, { ...ref(task), action: 'note', text: note });
           if (result.error) return;
@@ -1847,7 +1935,7 @@ window.__ModuleLoader__.load({
           },
           onPaste: (e) => {
             const files = [...(e.clipboardData?.files ?? [])];
-            if (!files.length || !canWrite) return;
+            if (!files.length || !canWrite || !canAttach) return;
             e.preventDefault();
             e.stopPropagation();
             addFiles(files);
@@ -1856,7 +1944,7 @@ window.__ModuleLoader__.load({
           zoom ? h(Zoom, { image: zoom, onClose: () => setZoom(null) }) : null,
           h(DetailResizer, { panel }),
           h('div', { className: 'th-dhead' }, dot(project?.color), h('span', null, `${project?.name} · #${task.number}`), h('span', { className: 'th-spacer' }),
-            task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openGitea'), 'aria-label': t('openGitea') }, icon('ext')) : null,
+            task.url ? h('a', { className: 'th-ib', href: task.url, target: '_blank', rel: 'noreferrer', title: t('openSource', { source }), 'aria-label': t('openSource', { source }) }, icon('ext')) : null,
             open ? h('button', {
               type: 'button', className: 'th-ib', disabled: locked, title: t('more'), 'aria-label': t('more'),
               onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: [
@@ -1926,20 +2014,21 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'th-actions' },
                     h('button', { type: 'button', className: 'th-btn primary small', disabled: locked, onClick: saveBody }, t('save')),
                     h('button', { type: 'button', className: 'th-btn small', onClick: () => { setBody(null); setClash(false); } }, t('cancel')))),
-              h('div', { className: 'th-h' }, t('attachments')),
-              h(Files, { assets: detail.assets, task, onZoom: setZoom, onRemove: canWrite ? removeFile : null, disabled: locked }),
-              h('input', {
-                ref: picker, type: 'file', multiple: true, hidden: true,
-                onChange: (e) => { addFiles([...e.target.files]); e.target.value = ''; },
-              }),
-              h('div', { className: 'th-actions' },
-                h('button', { type: 'button', className: 'th-btn small', disabled: !canWrite, onClick: () => picker.current.click() }, icon('clip', 13), t('addFile')),
-                h('span', { className: 'th-meta', role: 'status' }, sending ? t('uploading', { name: sending }) : t('dropHint'))),
+              canAttach ? h(Fragment, null,
+                h('div', { className: 'th-h' }, t('attachments')),
+                h(Files, { assets: detail.assets, task, source, onZoom: setZoom, onRemove: canWrite ? removeFile : null, disabled: locked }),
+                h('input', {
+                  ref: picker, type: 'file', multiple: true, hidden: true,
+                  onChange: (e) => { addFiles([...e.target.files]); e.target.value = ''; },
+                }),
+                h('div', { className: 'th-actions' },
+                  h('button', { type: 'button', className: 'th-btn small', disabled: !canWrite, onClick: () => picker.current.click() }, icon('clip', 13), t('addFile')),
+                  h('span', { className: 'th-meta', role: 'status' }, sending ? t('uploading', { name: sending }) : t('dropHint')))) : null,
               h('div', { className: 'th-h' }, t('notes')),
               detail.comments.map((c, key) => h('div', { key, className: 'th-note' },
                 h('span', { className: 'th-avatar', 'aria-hidden': true }, c.roll ? icon('repeat', 12) : c.ai ? 'AI' : (c.author[0] || '?').toUpperCase()),
                 h('div', null, h('small', null, `${c.report ? t('aiResult') : c.roll ? t('rollRecord') : c.ai ? t('aiAuthor') : c.author} · ${c.created ? new Date(c.created).toLocaleString() : ''}`), c.body,
-                  h(Files, { assets: c.assets, task, commentId: c.id, onZoom: setZoom })))),
+                  h(Files, { assets: c.assets, task, source, commentId: c.id, onZoom: setZoom })))),
               h('textarea', {
                 className: 'th-ta', rows: 2, placeholder: t('addNote'), 'aria-label': t('addNote'),
                 value: note, disabled: !canWrite, onChange: (e) => setNote(e.target.value),
@@ -1980,109 +2069,82 @@ window.__ModuleLoader__.load({
       const FOLD_KEY = 'dsh-todo-hub.brief-folded';
       const readFolded = () => { try { return window.localStorage.getItem(FOLD_KEY); } catch { return null; } };
 
-      function BriefCard({ state, ui, goSettings, openFollow }) {
+      /** 「今天」：简报的重点排在最前，建议挂在对应的待办上。收起后就是普通清单。 */
+      function Today({ state, ui, sections, goSettings }) {
+        const { data } = state;
+        const [folded, setFolded] = useState(() => readFolded() === data.today);
+        const fold = (next) => {
+          setFolded(next);
+          try { window.localStorage.setItem(FOLD_KEY, next ? data.today : ''); } catch { /* 存不下就只在这次收起 */ }
+        };
+        const { focus, rest, advice } = folded ? { focus: [], rest: sections } : mergeBrief(sections, data);
+        return h(Fragment, null,
+          h(BriefSection, { state, ui, focus, advice, folded, fold, goSettings }),
+          rest.length ? h(Sections, { sections: rest, state, ui, advice })
+            : sections.length ? null : h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') }));
+      }
+
+      function BriefSection({ state, ui, focus, advice, folded, fold, goSettings }) {
         const menu = useContext(MenuContext);
         const { data, daily } = state;
         const brief = data.brief;
         const task_ = daily?.brief;
-        const [folded, setFolded] = useState(() => readFolded() === data.today);
         const [showReview, setShowReview] = useState(null);
         useDailyWatch(task_?.running);
         if (!brief && !(task_ && task_.state !== 'off')) return null;
 
-        const byKey = new Map(data.tasks.map((x) => [x.key, x]));
         const now = Date.now();
-        const fold = () => {
-          setFolded(!folded);
-          try { window.localStorage.setItem(FOLD_KEY, folded ? '' : data.today); } catch { /* 存不下就只在这次收起 */ }
-        };
+        const isToday = (at) => !!at && new Date(at).toDateString() === new Date(now).toDateString();
         const running = !!task_?.running;
-        const failed = !brief && !running && task_?.state === 'on' && task_.lastRun && new Date(task_.lastRun).toDateString() === new Date(now).toDateString();
+        const failed = !brief && !running && task_?.state === 'on' && isToday(task_.lastRun);
         const status = running ? t(brief ? 'briefUpdating' : 'briefRunning')
           : brief ? t('briefAt', { time: clockOf(brief.at) })
             : failed ? '' : task_?.state !== 'on' ? t('briefStopped')
-              : task_.next && new Date(task_.next).toDateString() === new Date(now).toDateString() ? t('briefNext', { time: clockOf(task_.next) }) : t('briefIdle');
-        const runButton = task_?.state === 'on' ? h('button', {
-          type: 'button', className: 'th-btn small', disabled: running || state.stale, onClick: () => store.runDaily('brief'),
-        }, t(brief ? 'briefRefresh' : failed ? 'briefRetry' : 'briefNow')) : null;
+              : isToday(task_.next) ? t('briefNext', { time: clockOf(task_.next) }) : t('briefIdle');
+        const canRun = task_?.state === 'on';
+        const run = () => store.runDaily('brief');
+        const review = brief?.review;
+        const reviewOpen = !!review && (showReview ?? review.date === data.today);
         const more = [
+          ...brief && canRun && !running && !state.stale ? [{ label: t('briefRefresh'), onSelect: run }] : [],
+          ...review ? [{ label: t('briefReview', { date: shortDate(review.date) }), checked: reviewOpen && !folded, onSelect: () => { setShowReview(folded || !reviewOpen); fold(false); } }] : [],
+          ...review && brief.url ? [{ label: t('oldReviews', { source: sourceName(state.data, projectOf(state.data, INBOX)) }), onSelect: () => window.open(brief.url, '_blank', 'noreferrer') }] : [],
           ...task_?.session ? [{ label: t('seeRun'), onSelect: () => ctx.uiWorkspace.openSession(task_.session) }] : [],
-          ...brief?.url && brief.review ? [{ label: t('oldReviews'), onSelect: () => window.open(brief.url, '_blank', 'noreferrer') }] : [],
           { label: t('settings'), onSelect: goSettings },
         ];
 
-        const title = (task) => h('button', { type: 'button', className: `th-title-btn${isOpen(task) ? '' : ' done'}`, onClick: () => ui.open(task.key) }, task.title);
-        const group = (label, rows) => (rows.length ? h(Fragment, null, h('h3', null, label), rows) : null);
-
-        const focus = (brief?.focus ?? []).flatMap((item) => {
-          const task = byKey.get(item.key);
-          if (!task) return [];
-          const due = isOpen(task) ? dueText(task.due, data.today) : { text: '' };
-          return [h('div', { key: item.key, className: 'th-brief-row' },
-            h(CheckButton, { task, state }),
-            h('div', { className: 'th-body' }, title(task),
-              h('div', { className: 'th-meta' }, due.text ? h('span', { className: `th-date ${due.tone}` }, due.text) : null, h('span', null, item.reason)),
-              isOpen(task) && item.step ? h('p', null, t('briefStep', { step: item.step })) : null,
-              isOpen(task) && item.copy ? h('div', { className: 'th-code' }, h(CopyButton, { value: item.copy }), h('pre', null, item.copy)) : null),
-            isOpen(task) ? h('button', {
-              type: 'button', className: 'th-btn small', disabled: !!state.pending[`ai:${task.key}`], onClick: () => handToAi(task, projectOf(data, task.projectId)),
-            }, icon('spark', 13), t('askAi')) : null)];
-        });
-
-        const adjust = (brief?.adjust ?? []).flatMap((item) => {
-          const task = byKey.get(item.key);
-          if (!task) return [];
-          const locked = !writable(state, task) || !!state.pending[task.key];
-          return [h('div', { key: item.key, className: 'th-brief-row' },
-            h('div', { className: 'th-body' }, title(task), h('p', null, item.reason)),
-            h('button', {
-              type: 'button', className: 'th-btn small', disabled: locked,
-              onClick: () => (item.wontdo ? closeTask(task, 'wontdo') : moveDue(task, item.to)),
-            }, item.wontdo ? t('wontdo') : t('moveTo', { date: shortDate(item.to) })))];
-        });
-
-        const following = data.tasks.filter((x) => isOpen(x) && x.follow);
-        const urgent = following.flatMap((x) => {
-          const kind = hasNews(x, now) ? 'changed' : x.follow.notice?.kind === 'expired' && now - x.follow.notice.at < CHANGED_WINDOW ? 'expired'
-            : !x.follow.ended && x.follow.last?.result === 'failed' ? 'failed' : null;
+        const news = data.tasks.flatMap((x) => {
+          const kind = followNews(x, now);
           return kind ? [[x, kind]] : [];
         });
-        const quiet = following.filter((x) => !x.follow.ended && !urgent.some(([u]) => u === x)).length;
-        const follow = urgent.map(([x, kind]) => h('div', { key: x.key, className: 'th-brief-row' },
-          h('div', { className: 'th-body' }, title(x),
-            h('div', { className: 'th-clamp' },
-              h('span', { className: `th-tag ${kind === 'changed' ? 'green' : 'orange'}` }, t(kind === 'expired' ? 'followEnd_expired' : `follow_${kind}`)), ' ',
-              [kind === 'changed' ? x.follow.state : '', x.follow.last?.reason].filter(Boolean).join(' · '))),
-          h('button', { type: 'button', className: 'th-btn small', onClick: () => ui.open(x.key) }, t('view'))));
+        const info = (name, key, ...children) => h('div', { key, className: 'th-info' }, icon(name, 15), h('div', { className: 'th-body' }, ...children));
+        const empty = brief && !focus.length && !advice?.size && !brief.routine;
 
-        const review = brief?.review;
-        const reviewOpen = showReview ?? review?.date === data.today;
-        const body = brief ? h(Fragment, null,
-          group(t('briefFocus'), focus),
-          group(t('briefAdjust'), adjust),
-          !focus.length && !adjust.length && !brief.routine ? h('p', { className: 'th-brief-text' }, t('briefEmpty')) : null) : null;
-
-        return h('section', { className: 'th-brief', 'aria-label': t('briefName') },
-          h('div', { className: 'th-brief-head' },
-            h('button', { type: 'button', className: 'th-fold', 'aria-expanded': !folded, title: t(folded ? 'unfold' : 'fold'), onClick: fold },
-              icon('left', 13), h('h2', null, t('briefName'))),
-            h('span', { className: 'th-meta', role: 'status' }, status),
+        return h('section', { className: 'th-sec', 'aria-label': t('briefName') },
+          h('div', { className: 'th-sec-head' },
+            h('h2', null, t(focus.length ? 'briefFocus' : 'briefName')),
+            focus.length ? h('span', { className: 'n' }, focus.filter(({ task }) => isOpen(task)).length) : null,
             h('span', { className: 'th-spacer' }),
-            runButton,
+            h('span', { role: 'status' }, focus.length ? `${t('briefName')} · ${status}` : status),
+            !brief && canRun ? h('button', { type: 'button', className: 'th-btn small', disabled: running || state.stale, onClick: run }, t(failed ? 'briefRetry' : 'briefNow')) : null,
             h('button', {
               type: 'button', className: 'th-ib', title: t('more'), 'aria-label': t('more'),
               onClick: (e) => menu(e.currentTarget, { title: t('more'), groups: [{ items: more }] }),
-            }, icon('more'))),
+            }, icon('more')),
+            brief || news.length ? h('button', {
+              type: 'button', className: 'th-ib th-fold', 'aria-expanded': !folded, title: t(folded ? 'unfoldBrief' : 'foldBrief'), 'aria-label': t(folded ? 'unfoldBrief' : 'foldBrief'),
+              onClick: () => fold(!folded),
+            }, icon('left', 14)) : null),
           folded ? null : h(Fragment, null,
-            failed ? h('p', { className: 'th-brief-text' }, t('briefFailed')) : null,
-            body,
-            follow.length || (brief && quiet) ? h(Fragment, null, h('h3', null, t('briefFollow')), follow,
-              quiet ? h('p', { className: 'th-meta' }, t('unchanged', { n: quiet }), h('button', { type: 'button', className: 'th-link', onClick: openFollow }, t('allFollow'))) : null) : null,
-            brief?.routine ? h(Fragment, null, h('h3', null, t('briefRoutine')), h('p', { className: 'th-brief-text' }, brief.routine)) : null,
-            review ? h(Fragment, null,
-              h('h3', null, h('button', { type: 'button', className: 'th-link', 'aria-expanded': reviewOpen, onClick: () => setShowReview(!reviewOpen) },
-                t('briefReview', { date: shortDate(review.date) }))),
-              reviewOpen ? h(Markdown, { source: review.text }) : null) : null));
+            failed ? info('warn', 'failed', t('briefFailed')) : null,
+            focus.map(({ task, item }) => h(Row, { key: task.key, task, state, ui, focus: item, advice: advice.get(task.key) })),
+            news.map(([x, kind]) => info('follow', x.key,
+              h('button', { type: 'button', className: 'th-title-btn', onClick: () => ui.open(x.key) }, x.title),
+              h('span', { className: `th-tag ${kind === 'changed' ? 'green' : 'orange'}` }, t(kind === 'expired' ? 'followEnd_expired' : `follow_${kind}`)), ' ',
+              [kind === 'changed' ? x.follow.state : '', x.follow.last?.reason].filter(Boolean).join(' · '))),
+            brief?.routine ? info('repeat', 'routine', h('b', null, t('briefRoutine')), brief.routine) : null,
+            empty ? info('done', 'empty', t('briefEmpty')) : null,
+            reviewOpen ? info('all', 'review', h('b', null, t('briefReview', { date: shortDate(review.date) })), h(Markdown, { source: review.text })) : null));
       }
 
       function FollowRow({ task, state, ui }) {
@@ -2222,26 +2284,27 @@ window.__ModuleLoader__.load({
       // ------------------------------------------------------------ 导航和页头
       function Nav({ state, view, navOpen, go, goSettings }) {
         const { data } = state;
-        const open = data.tasks.filter(isActive);
-        const byKey = new Map(data.tasks.map((x) => [x.key, x]));
-        const due = [...data.buckets.overdue, ...data.buckets.today].filter((key) => byKey.get(key) && isOpen(byKey.get(key))).length;
-        const item = (id, lead, label, n, red) => h('button', {
+        const counts = navCounts(data, Date.now());
+        const news = counts.followNews ? t(counts.follow ? 'followNavNews' : 'followNavEnded', { n: counts.follow, m: counts.followNews }) : null;
+        // mark 是橙色圆点的说明；有圆点时，即使数量为 0 也要显示。
+        const item = (id, lead, label, n, red, mark) => h('button', {
           key: id, type: 'button', className: 'th-item', 'aria-current': view === id ? 'page' : undefined, onClick: () => go(id),
-        }, lead, h('span', null, label), n ? h('span', { className: `n${red ? ' red' : ''}`, title: red ? t('dueCountHint') : undefined }, n) : null);
+        }, lead, h('span', null, label), n || mark ? h('span', { className: `n${red ? ' red' : ''}`, title: mark || (red ? t('dueCountHint') : undefined) },
+          mark ? h('i', { className: 'th-news', role: 'img', 'aria-label': mark }) : null, n || null) : null);
         const inbox = data.projects.find((p) => p.id === INBOX);
         return h('nav', { className: `th-nav${navOpen ? ' open' : ''}`, 'aria-label': t('title') },
           h('div', { className: 'th-nav-title' }, t('title')),
-          inbox ? item(INBOX, icon('inbox'), t('inbox'), open.filter((x) => x.projectId === INBOX).length) : null,
-          item('today', icon('today'), t('today'), due, true),
-          item('upcoming', icon('upcoming'), t('upcoming')),
-          item('all', icon('all'), t('all'), open.length),
-          item('idea', icon('idea'), t('idea'), data.tasks.filter((x) => isOpen(x) && x.status === 'idea').length),
+          inbox ? item(INBOX, icon('inbox'), t('inbox'), counts.projects[INBOX]) : null,
+          item('today', icon('today'), t('today'), counts.today, true),
+          item('upcoming', icon('upcoming'), t('upcoming'), counts.upcoming),
+          item('all', icon('all'), t('all'), counts.all),
+          item('idea', icon('idea'), t('idea'), counts.idea),
           item('done', icon('done'), t('done')),
-          item('plans', icon('plans'), t('plans'), data.plans.filter((p) => p.state === 'open').length),
-          item('follow', icon('follow'), t('followView'), followSections(data.tasks, Date.now()).filter((s) => s.id === 'changed' || s.id === 'failed').reduce((n, s) => n + s.tasks.length, 0)),
+          item('plans', icon('plans'), t('plans'), counts.plans),
+          item('follow', icon('follow'), t('followView'), counts.follow, false, news),
           h('div', { className: 'th-nav-head' }, h('span', null, t('projects')),
             h('button', { type: 'button', 'aria-label': t('addProject'), title: t('addProject'), onClick: goSettings }, icon('plus', 14))),
-          data.projects.filter((p) => p.id !== INBOX).map((p) => item(p.id, dot(p.color), p.name, open.filter((x) => x.projectId === p.id).length)),
+          data.projects.filter((p) => p.id !== INBOX).map((p) => item(p.id, dot(p.color), p.name, counts.projects[p.id])),
           h('div', { className: 'th-nav-foot' },
             h('button', { type: 'button', className: 'th-item', onClick: goSettings }, icon('gear'), h('span', null, t('settings')))));
       }
@@ -2464,11 +2527,10 @@ window.__ModuleLoader__.load({
         } else {
           const undated = data.tasks.filter((x) => isActive(x) && !x.due).length;
           content = h(Fragment, null,
-            view === 'today' && !filtered ? h(BriefCard, { key: data.today, state, ui, goSettings, openFollow: () => go('follow') }) : null,
-            sections.length ? h(Sections, { key: view, sections, state, ui, limit: view === 'done' ? 60 : 0 })
+            view === 'today' && !filtered ? h(Today, { key: data.today, state, ui, sections, goSettings })
+              : sections.length ? h(Sections, { key: view, sections, state, ui, limit: view === 'done' ? 60 : 0 })
               : filtered ? h(Empty, { title: t('emptyFiltered') })
-                : view === 'today' ? h(Empty, { mark: 'done', title: t('todayDone'), hint: t('todayDoneHint') })
-                  : h(Empty, { title: t('emptyHere'), hint: project?.ready && !project.error ? t('emptyProject') : view === 'idea' ? t('emptyIdea') : null }),
+                : h(Empty, { title: t('emptyHere'), hint: project?.ready && !project.error ? t('emptyProject') : view === 'idea' ? t('emptyIdea') : null }),
             view === 'today' && undated && !filtered ? h('div', { className: 'th-hint' }, icon('cal'), h('span', null, t('undated', { n: undated })), h('span', { className: 'th-spacer' }),
               h('button', { type: 'button', className: 'th-link', onClick: () => { go('all'); setFilters({ undated: 'yes' }); } }, t('arrange'))) : null);
         }
@@ -2547,27 +2609,39 @@ window.__ModuleLoader__.load({
       const Field = ({ label, help, children }) => h('label', { className: 'th-field' }, h('span', null, label), children, help);
 
       function ServerForm({ server, onSaved, onCancel, submitLabel }) {
-        const [name, setName] = useState(server?.name ?? t('defaultServerName'));
-        const [url, setUrl] = useState(server?.url ?? '');
+        const { sources } = useStore().settings;
+        const [type, setType] = useState(server?.type ?? sources[0].type);
+        const source = sources.find((x) => x.type === type);
+        // 没改过名称时，跟着来源变。
+        const [typed, setName] = useState(server?.name ?? null);
+        const name = typed ?? t('defaultServerName', { source: source.name });
+        const [address, setUrl] = useState(server?.url ?? '');
+        const url = source.url ?? address;
         const [token, setToken] = useState('');
         const [tested, setTested] = useState(null);
         const task = useTask();
-        const body = { id: server?.id, url, token };
+        const body = { id: server?.id, type, url, token };
         const ready = name.trim() && url.trim() && (token.trim() || server);
         const input = (value, set, extra) => h('input', {
           className: 'th-input', value, ...extra, onChange: (e) => { set(e.target.value); setTested(null); task.setError(null); },
         });
-        const tokenPage = /^https?:\/\/[^/\s]+/.test(url) ? `${url.replace(/\/+$/, '')}/user/settings/applications` : null;
+        const tokenPage = /^https?:\/\/[^/\s]+/.test(url) ? `${url.replace(/\/+$/, '')}${source.tokenPath}` : null;
         return h('form', {
           onSubmit: (e) => {
             e.preventDefault();
             if (ready) void task.run(async () => onSaved(await store.save('/servers/save', { ...body, name })));
           },
         },
+        server ? null : h('div', { className: 'th-field' }, h('span', null, t('sourceType')),
+          h('div', { className: 'th-seg', role: 'group', 'aria-label': t('sourceType'), style: { width: 'fit-content' } }, sources.map((x) => h('button', {
+            key: x.type, type: 'button', 'aria-pressed': x.type === type, disabled: task.busy,
+            // 换了来源，填过的令牌不能发到另一边。
+            onClick: () => { if (x.type === type) return; setType(x.type); setToken(''); setTested(null); task.setError(null); },
+          }, x.name)))),
         h(Field, { label: t('serverName') }, input(name, setName, { maxLength: 60 })),
-        h(Field, { label: t('serverUrl') }, input(url, setUrl, { placeholder: 'https://git.example.com', autoFocus: !server, spellCheck: false })),
+        source.url ? null : h(Field, { label: t('serverUrl') }, input(url, setUrl, { placeholder: 'https://git.example.com', autoFocus: !server, spellCheck: false })),
         h(Field, { label: t('token') }, input(token, setToken, { type: 'password', autoComplete: 'off', placeholder: server ? t('tokenKeep') : '' })),
-        h('p', { className: 'th-help' }, t('tokenHelp'), ' ', tokenPage ? h('a', { href: tokenPage, target: '_blank', rel: 'noreferrer' }, t('openTokenPage')) : null),
+        h('p', { className: 'th-help' }, t(`tokenHelp_${type}`), ' ', tokenPage ? h('a', { href: tokenPage, target: '_blank', rel: 'noreferrer' }, t('openTokenPage')) : null),
         h('p', { className: 'th-help' }, t('tokenStore')),
         url.trim().startsWith('http:') ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('insecure'))) : null,
         h('div', { className: 'th-actions' },
@@ -2599,6 +2673,7 @@ window.__ModuleLoader__.load({
           }, query ? 300 : 0);
           return () => { live = false; clearTimeout(timer); };
         }, [serverId, query, attempt]);
+        const source = useStore().settings.sources.find((x) => x.type === server?.type);
         const shown = (repos || []).filter((r) => !taken?.has(r.repo.toLowerCase()) && !r.archived);
         return h('div', null,
           h('input', { className: 'th-input', value: query, placeholder: t('searchRepo'), 'aria-label': t('searchRepo'), onChange: (e) => setQuery(e.target.value) }),
@@ -2613,7 +2688,7 @@ window.__ModuleLoader__.load({
             }),
             shown.length ? null : h('div', { className: 'th-tr th-meta' }, t('noRepo'))),
           h('p', { className: 'th-help' },
-            server ? h('a', { href: `${server.url}/repo/create`, target: '_blank', rel: 'noreferrer' }, t('newRepo')) : null, '　',
+            source ? h('a', { href: `${server.url}${source.newRepoPath}`, target: '_blank', rel: 'noreferrer' }, t('newRepo', { source: source.name })) : null, '　',
             h('button', { type: 'button', className: 'th-link', onClick: () => setAttempt((n) => n + 1) }, t('reload'))),
           h(ErrorText, { text: task.error }));
       }
@@ -2691,7 +2766,7 @@ window.__ModuleLoader__.load({
           if (!next.delete(r.repo)) {
             const name = r.repo.split('/')[1];
             const match = workspaces.find((w) => w.path.split('/').pop().toLowerCase() === name.toLowerCase());
-            next.set(r.repo, { name, workspace: match?.path ?? '' });
+            next.set(r.repo, { name, workspace: match?.path ?? '', private: r.private });
           }
           return next;
         });
@@ -2725,6 +2800,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'th-body' }, h('small', null, repo),
                 h('input', { className: 'th-input', value: value.name, maxLength: 60, 'aria-label': `${t('displayName')}：${repo}`, onChange: (e) => edit(repo, { name: e.target.value }) })),
               h(WorkspaceSelect, { value: value.workspace, workspaces, label: `${t('localDir')}：${repo}`, onChange: (workspace) => edit(repo, { workspace }) })))) : null,
+            [...picked.values()].some((x) => !x.private) ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('publicWarn'))) : null,
             h('p', { className: 'th-help' }, t('dirHelp')),
             actions(back(2), spacer(), h('span', { key: 'count', className: 'th-meta' }, t('pickedCount', { n: picked.size + added })),
               primary(t('nextStep'), saveProjects, !(picked.size + added + (inbox ? 1 : 0)))),
@@ -2810,7 +2886,7 @@ window.__ModuleLoader__.load({
               onToggle: (r) => { setRepo(r); if (!project && !inbox) setName(r.repo.split('/')[1]); },
             }) : h('div', { className: 'th-actions', style: { marginTop: 0 } }, h('span', null, repo.repo),
               h('button', { type: 'button', className: 'th-btn small', onClick: () => setChanging(true) }, t('change')))),
-          inbox && repo && !repo.private ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('publicWarn'))) : null,
+          repo && !repo.private ? h('div', { className: 'th-banner' }, icon('warn', 14), h('span', null, t('publicWarn'))) : null,
           h(Fragment, null,
             inbox ? null : h(Field, { label: t('displayName') }, h('input', { className: 'th-input', value: name, maxLength: 60, onChange: (e) => setName(e.target.value) })),
             h('div', { className: 'th-field' }, h('span', null, t('localDir')), h(WorkspaceSelect, { value: workspace, workspaces, onChange: setWorkspace, label: t('localDir') }),
@@ -3045,7 +3121,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale', 'uiWorkspace', 'layout'],
-      _test: { createReminder, dueReminders, dueNotices, briefNotice, followSections, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, laneOf, clampDetailWidth, messages: { zh, en } },
+      _test: { createReminder, dueReminders, dueNotices, briefNotice, followSections, followNews, navCounts, repeatText, parseMarkdown, parseInline, mondayOf, addDays, daysBetween, format, sectionsFor, mergeBrief, laneOf, clampDetailWidth, messages: { zh, en } },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh));
         ctx.effect(() => ctx.locale.register(NS, 'en', en));

@@ -9,6 +9,7 @@ import { createService } from '../lib/service.js';
 import { createSettings } from '../lib/settings.js';
 import { createTools } from '../lib/tools.js';
 import { seed, startFakeGitea } from './fake-gitea.js';
+import { createFakeGitHub } from './fake-github.js';
 
 let fake;
 let folder;
@@ -711,4 +712,65 @@ test('简报：内容不对就退回，断网不生成', async () => {
   fake.fail = /GET /;
   await assert.rejects(save({ focus: [item] }), /不生成简报/);
   await assert.rejects(read(), /不生成简报|读/);
+});
+
+// ---------------------------------------------------------------- 多个来源
+/** 在 configure 的基础上接一个 GitHub，仓库名和 Gitea 上的收件箱项目同名。 */
+async function mixed() {
+  const hub = createFakeGitHub();
+  hub.addRepo('me/bookkeeping');
+  service = build({ fetchImpl: (url, init) => (String(url).startsWith('https://api.github.com/') ? hub.fetch(url, init) : fetch(url, init)) });
+  const ids = await configure();
+  let view = await service.saveServer({ revision: ids.revision, type: 'github', name: 'GitHub', url: 'https://evil.invalid', token: hub.token });
+  const hubId = view.savedId;
+  view = await service.saveProject({ revision: view.revision, serverId: hubId, repo: 'me/bookkeeping', name: '公司项目' });
+  const work = view.savedId;
+  await service.prepare({ projectId: work, apply: true });
+  return { ...ids, hub, hubId, work, revision: view.revision };
+}
+
+test('GitHub 和 Gitea 一起用：各写各的，页面知道谁支持附件', async () => {
+  const { app, work, hub } = await mixed();
+  const { task } = await service.act({ action: 'create', projectId: work, input: { title: '公司的事', due: '2027-01-05' } });
+  assert.deepEqual([task.key, task.due, hub.repos.get('me/bookkeeping').issues.size], [`${work}#1`, '2027-01-05', 1]);
+  const { data } = await service.overview({ fresh: true });
+  assert.ok(data.tasks.some((t) => t.key === task.key));
+  assert.deepEqual([app, work].map((id) => data.projects.find((p) => p.id === id).supports.attachments), [true, false]);
+  assert.deepEqual(data.servers.map((s) => [s.type, s.source]), [['gitea', 'Gitea'], ['github', 'GitHub']]);
+  const before = hub.writes.length;
+  await assert.rejects(service.upload({ projectId: work, number: 1, name: 'a.png', data: Buffer.from('x') }), { kind: 'unsupported' });
+  assert.equal(hub.writes.length, before);
+});
+
+test('连接 GitHub：地址固定，类型不能改，不认识的类型说清楚', async () => {
+  const { hubId, serverId, revision, hub } = await mixed();
+  const view = await service.getSettings();
+  assert.deepEqual(view.servers.find((s) => s.id === hubId), { id: hubId, type: 'github', name: 'GitHub', url: 'https://github.com', user: 'tester', tokenSet: true });
+  assert.deepEqual(view.sources.map((s) => [s.type, s.name, s.url]), [['gitea', 'Gitea', null], ['github', 'GitHub', 'https://github.com']]);
+  await assert.rejects(service.saveServer({ revision, id: serverId, type: 'github', name: 'x', token: hub.token }), /类型不能改/);
+  await assert.rejects(service.testServer({ type: 'jira', url: 'https://a.com', token: 't' }), /不认识的数据来源/);
+  assert.equal((await service.testServer({ id: hubId })).login, 'tester', '不重填令牌也能测试');
+  assert.ok(!JSON.stringify(view).includes(hub.token));
+});
+
+test('两个来源有同名仓库：简报不会认错待办', async () => {
+  const { app, work } = await mixed();
+  await service.act({ action: 'create', projectId: work, input: { title: '公司的事', status: 'doing' } });
+  const [read, write] = createTools(service, () => folder);
+  const run = async (tool, args) => (await tool.execute(args, {})).text;
+  assert.match(await run(read, { view: 'brief' }), new RegExp(`project=${work} number=1 公司的事`), '同名时给 AI 不重复的写法');
+  await run(write, { action: 'brief', focus: [{ project: work, number: 1, reason: '公司' }, { project: app, number: 1, reason: '个人' }] });
+  const { data } = await service.overview({ fresh: true });
+  assert.deepEqual(data.brief.focus.map((f) => f.key), [`${work}#1`, `${app}#1`]);
+  clock += 24 * 3_600_000;
+  assert.match(await run(read, { view: 'brief' }), /- github\.com\/me\/bookkeeping#1 公司的事：还没完成\n- me\/bookkeeping#1 给内测用户发更新说明/);
+});
+
+test('GitHub 被限流时，其他来源照常', async () => {
+  const { work, hub } = await mixed();
+  hub.limit = { headers: { 'retry-after': '300' } };
+  const { data, stale } = await service.overview({ fresh: true });
+  assert.equal(stale, false);
+  assert.match(data.projects.find((p) => p.id === work).error, /限制了请求次数/);
+  assert.ok(data.tasks.length > 5);
 });

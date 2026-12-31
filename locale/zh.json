@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "待办",
-    "description": "清单、看板和方案，跨项目查看。数据存在你自己的 Gitea，在页面里连接服务器、选择项目。",
+    "description": "清单、看板和方案，跨项目查看。数据存在你自己的 Gitea 或 GitHub，在页面里连接账号、选择项目。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -69,10 +69,28 @@ test('到期：到期日当天查最后一次，仍没结果就停止并通知',
   assert.deepEqual([first.next, first.ended], ['2027-01-03', undefined]);
   const last = recordFollow(first, { result: 'same' }, at('2027-01-03')).follow;
   assert.deepEqual([last.ended, last.notice.kind], ['expired', 'expired']);
-  const missed = recordFollow(first, { result: 'failed' }, at('2027-01-08')).follow;
-  assert.equal(missed.ended, 'expired', '关机错过到期日');
   const changed = recordFollow(first, { result: 'changed', state: '补材料' }, at('2027-01-03')).follow;
   assert.deepEqual([changed.ended, changed.notice.kind], ['expired', 'changed'], '变化比到期重要');
+});
+
+test('到期后没查成：不停，查成才停；连续 3 次没查成才放弃', () => {
+  const follow = daily({ until: '2027-01-03' });
+  const task = (value) => ({ state: 'open', follow: value });
+  const onDay = recordFollow(follow, { result: 'failed' }, at('2027-01-03')).follow;
+  assert.deepEqual([onDay.ended, onDay.next, isFollowDue(task(onDay), '2027-01-03')], [undefined, '2027-01-04', true], '当天还能重查');
+  assert.equal(recordFollow(onDay, { result: 'same' }, at('2027-01-04')).follow.ended, 'expired');
+
+  // 关机错过到期日。
+  let missed = follow;
+  const ends = ['2027-01-08', '2027-01-09', '2027-01-10'].map((today) => {
+    missed = recordFollow(missed, { result: 'failed' }, at(today)).follow;
+    return missed.ended;
+  });
+  assert.deepEqual([ends, missed.notice.kind], [[undefined, undefined, 'expired'], 'expired']);
+
+  // 之前已经连续没查成，到期日当天也不停。
+  const stuck = recordFollow(daily({ until: '2027-01-03', fails: 5 }), { result: 'failed' }, at('2027-01-03')).follow;
+  assert.equal(stuck.ended, undefined);
 });
 
 test('同一天重复提交相同结果不算新的一次', () => {

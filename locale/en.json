@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "To-do",
-    "description": "Lists, a board and plans across projects. Data lives in your own Gitea; connect a server and pick projects in the page.",
+    "description": "Lists, a board and plans across projects. Data lives in your own Gitea or GitHub; connect an account and pick projects in the page.",
     "detail": "docs/DETAIL.md"
   }
 }

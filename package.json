@@ -1,8 +1,8 @@
 {
   "name": "dsh-todo-hub",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
-  "description": "DSH 待办：清单、看板和方案，数据存在自己的 Gitea，页面和 AI 会话读写同一份。",
+  "description": "DSH 待办：清单、看板和方案，数据存在自己的 Gitea 或 GitHub，页面和 AI 会话读写同一份。",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {

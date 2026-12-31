@@ -1,11 +1,12 @@
 # dsh-todo-hub · 待办
 
-DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Gitea / Forgejo 上的工单和里程碑，页面和 AI 会话读写同一份。
+DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Gitea / Forgejo 或 GitHub 上的工单和里程碑，页面和 AI 会话读写同一份。
 
 ## 依赖
 
 - DSH `^0.4.0-rc.1`
-- 一个 Gitea 或 Forgejo 服务器和访问令牌（Forgejo 按兼容接口实现，未实测）
+- Gitea、Forgejo 或 GitHub（github.com）的访问令牌，可以同时用几个
+- 未实测：Forgejo 按兼容接口实现；GitHub 只用模拟服务测过，还没在真实仓库上验收。不支持自建的 GitHub Enterprise
 - 每日巡查和每日简报需要 DSH 的定时任务；没有时其他功能照常
 
 不需要 Python、`tea` 或任何 skill。
@@ -18,7 +19,9 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 
 点左侧「待办」，按四步走：
 
-1. **连接 Gitea**：名称、地址、访问令牌。令牌在 Gitea「设置 → 应用」生成，仓库访问范围选「全部」，权限选 `issue` 读写、`repository` 只读、`user` 只读。
+1. **连接账号**：选 Gitea 或 GitHub，填访问令牌。
+   - Gitea：还要填地址。令牌在「设置 → 应用」生成，仓库访问范围选「全部」，权限选 `issue` 读写、`repository` 只读、`user` 只读。
+   - GitHub：用 fine-grained token，只选需要的仓库，Issues 设为读写。一个令牌只管一个账号或组织，跨组织再加一个连接。
 2. **选收件箱**：一个私有仓库，放不属于任何项目的待办。可跳过。
 3. **选项目**：要管理的仓库，可关联本机目录（「交给 AI」用）。
 4. **准备仓库**：缺标签的仓库，确认后新建标签。不改动已有工单。
@@ -29,10 +32,11 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 
 | 内容 | 位置 |
 | --- | --- |
-| 待办、方案、备注 | Gitea 工单、里程碑、评论 |
+| 待办、方案、备注 | 所选来源的工单、里程碑、评论 |
 | 服务器、项目、时区 | `$DSH_HOME/storages/dsh-todo-hub/settings.json` |
 | 访问令牌 | DSH 凭据库 |
-| 附件 | Gitea 工单附件 |
+| 截止日期 | Gitea 用工单截止日期；GitHub 没有，存在下面的隐藏标记里 |
+| 附件 | Gitea 工单附件；GitHub 不支持 |
 | 重复规则、提醒时间和跟进 | 工单正文最后一行的隐藏标记 `<!-- todo-hub:meta {…} -->` |
 | 已经弹过的提醒 | `$DSH_HOME/storages/dsh-todo-hub/reminded.json` |
 | 巡查和简报对应的定时任务编号 | `$DSH_HOME/storages/dsh-todo-hub/patrol.json`、`brief-task.json` |
@@ -53,7 +57,7 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 - 巡查和简报任务默认放进 `default-workspace`（没有时用第一个工作区）。工作区在自动化任务页改，模型在对应会话里换；定时任务本身没有模型选项。
 - 正文写一节 `## 跟进`，说明去哪查、什么算变化；频率、到期日和当前状态存在隐藏标记里。
 - 巡查任务的指令只有一句「读 `view=follow` 并照做」，步骤写在 `lib/follow.js`，升级插件就会更新。简报同理，步骤在 `lib/brief.js`。
-- 简报按 `owner/repo#编号` 引用待办，换电脑也对得上。写进正文前会转义 `#`、`@` 和链接，避免 Gitea 每天记引用和提醒。
+- 简报按 `owner/repo#编号` 引用待办，换电脑也对得上。写进正文前会转义 `#`、`@` 和链接，避免服务器每天记引用和提醒。和收件箱不在同一个来源的，引用里多记一个 `host`。
 - 带简报标记的工单不进任何清单和计数。改期建议记着写简报时的日期，待办日期一变就不再显示。
 - 下次日期、失败次数和到期由 `lib/follow.js` 计算，AI 只报结果：没变化、有变化、没查成。
 - 巡查只查和记录，不提交、不回复、不标完成。能查什么取决于会话里有哪些工具，例如查邮件要有邮件工具。
@@ -62,8 +66,9 @@ DSH 插件：清单、看板和方案，跨项目查看。数据是你自己 Git
 
 ```
 页面 client.js ─┐
-                ├─ lib/service.js ─ lib/providers/gitea.js ─ Gitea
-AI  lib/tools.js ┘        ├─ lib/board.js（今天分组、方案进度）
+                ├─ lib/service.js ─ lib/tasks.js（业务规则）─ lib/providers/ ─┬─ gitea.js
+AI  lib/tools.js ┘        │                                                   └─ github.js
+                          ├─ lib/board.js（今天分组、方案进度）
                           ├─ lib/repeat.js（重复规则和隐藏标记）
                           ├─ lib/follow.js（跟进规则）
                           ├─ lib/brief.js（今日简报的检查和存取格式）
@@ -76,7 +81,25 @@ AI  lib/tools.js ┘        ├─ lib/board.js（今天分组、方案进度）
 - 写入后重新读取核对；内容在别处改过时拒绝覆盖。
 - 重复待办不关闭：改正文、日期和版本号在同一次请求里完成，重复点击不会多滚一期。绕过插件改正文时要保留最后那行标记。
 - 页面的勾选序号规则必须与 `lib/checklist.js` 一致，改一边要改另一边。
-- 接别的数据源：实现 `lib/providers/gitea.js` 的同一组方法。
+- `lib/tasks.js` 只用统一字段，标签、里程碑等概念不出 `lib/providers/`。
+- GitHub 没有正文版本号，写入前只能比对更新时间。两台电脑几乎同时完成同一条重复待办时，有极小概率多滚一期。
+
+## 接一个新来源
+
+适合「`owner/repo` + 数字编号」的工单系统，例如 GitLab、Gitee。接口约定写在 `lib/providers/index.js` 开头。
+
+1. 写 `lib/providers/<名称>.js`，只翻译接口。标签的读写用现成的 `labels.js`，请求用 `http.js`。
+2. 在 `lib/providers/index.js` 的 `SOURCES` 里加一行。
+3. 在 `client.js` 中英文文案里各加一条 `tokenHelp_<type>`。
+4. 在测试里调用 `test/contract.js` 的 `contract()`，全部通过才算接好。
+
+来源缺功能时：
+
+| 情况 | 怎么做 |
+| --- | --- |
+| 没有截止日期 | 不写 `nativeDue`，由 `lib/due-marker.js` 存进正文 |
+| 没有附件 | 不写 `attachments`，页面不显示入口，接口返回不支持 |
+| 其余方法 | 都要实现 |
 
 ## 开发
 

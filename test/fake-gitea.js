@@ -185,11 +185,12 @@ export async function startFakeGitea({ token = 'test-token', port = 0, maxPage =
 /** 页面验收用的示例数据。日期相对今天。 */
 export async function seed(fake) {
   const { createGiteaProvider } = await import('../lib/providers/gitea.js');
+  const { createTasks } = await import('../lib/tasks.js');
   const { addDays, dateIn, systemTimeZone } = await import('../lib/dates.js');
   const zone = systemTimeZone();
   const today = dateIn(zone, Date.now());
   const day = (n) => addDays(today, n);
-  const provider = createGiteaProvider({ url: fake.url, token: fake.token, timeZone: zone });
+  const provider = createTasks(createGiteaProvider({ url: fake.url, token: fake.token, timeZone: zone }), { timeZone: zone });
   for (const name of ['me/inbox', 'me/bookkeeping', 'me/website']) {
     fake.addRepo(name);
     await provider.prepare(name, { apply: true });
