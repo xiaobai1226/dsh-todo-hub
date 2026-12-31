@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseInline, parseMarkdown } from '../../src/client/markdown.ts';
+import type { Block } from '../../src/client/markdown.ts';
+
+type ListBlock = Extract<Block, { type: 'list' }>;
+
+test('勾选序号与服务端一致：跳过代码块里的勾选框', () => {
+  const blocks = parseMarkdown('说明\n- [ ] 一\n```text\n- [ ] 代码里的\n```\n\n- [x] 二\r\n* [X] 三');
+  const items = blocks.filter((b): b is ListBlock => b.type === 'list').flatMap((b) => b.items);
+  assert.deepEqual(items.map((i) => [i.index, i.text, i.checked]),
+    [[0, '一', false], [1, '二', true], [2, '三', true]]);
+  assert.equal(blocks.find((b): b is Extract<Block, { type: 'code' }> => b.type === 'code')!.text, '- [ ] 代码里的');
+});
+
+test('解析标题、表格、引用、分隔线和段落', () => {
+  const blocks = parseMarkdown('## 标题\n| a | b |\n|---|---|\n| 1 | 2 |\n> 引用\n\n---\n第一行\n第二行\n1. 甲\n2. 乙');
+  assert.deepEqual(blocks.map((b) => b.type), ['heading', 'table', 'quote', 'rule', 'paragraph', 'list']);
+  assert.deepEqual((blocks[1] as Extract<Block, { type: 'table' }>).rows, [['a', 'b'], ['1', '2']]);
+  assert.equal((blocks[5] as ListBlock).ordered, true);
+});
+
+test('链接只认 http(s)', () => {
+  const parts = parseInline('见 [文档](https://a.com/x) 和 <https://b.com>，以及 [坏的](javascript:alert(1)) `码` **重**');
+  assert.deepEqual(parts.flatMap((p) => (p.type === 'link' ? [p.href] : [])), ['https://a.com/x', 'https://b.com']);
+  assert.ok(parts.some((p) => p.type === 'code' && p.text === '码'));
+  assert.ok(parts.some((p) => p.type === 'strong' && p.text === '重'));
+});
