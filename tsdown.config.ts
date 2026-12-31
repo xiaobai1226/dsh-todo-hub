@@ -1,21 +1,27 @@
 // 两份产物：后台是普通的 Node 模块；页面按 DSH 客户端模块系统要求的格式打包。
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Rolldown } from 'tsdown';
 
 const { name } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { name: string };
 const CSS_PREFIX = '\0css:';
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
-/** `import css from './x.css?inline'` 得到样式文本。虚拟 id 不能以 .css 结尾，否则 tsdown 会接管。 */
+/**
+ * `import css from './x.css?inline'` 得到样式文本。虚拟 id 不能以 .css 结尾，否则 tsdown 会接管。
+ * id 会原样出现在产物注释里，所以用相对路径，不带本机目录。
+ */
 const inlineCss: Rolldown.Plugin = {
   name: 'inline-css',
   resolveId(source, importer) {
     if (!source.endsWith('.css?inline') || !importer) return null;
-    return `${CSS_PREFIX}${resolve(dirname(importer), source.slice(0, -'?inline'.length))}.mjs`;
+    const file = resolve(dirname(importer), source.slice(0, -'?inline'.length));
+    return `${CSS_PREFIX}${relative(ROOT, file).replaceAll('\\', '/')}.mjs`;
   },
   load(id) {
     if (!id.startsWith(CSS_PREFIX)) return null;
-    const file = id.slice(CSS_PREFIX.length, -'.mjs'.length);
+    const file = resolve(ROOT, id.slice(CSS_PREFIX.length, -'.mjs'.length));
     this.addWatchFile(file);
     return `export default ${JSON.stringify(readFileSync(file, 'utf8'))};`;
   },
