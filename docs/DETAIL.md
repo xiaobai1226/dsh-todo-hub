@@ -25,6 +25,8 @@ In any session, ask the AI to add, finish or reschedule a to-do; it works on the
 
 When something will take several days or needs you personally, the AI asks whether to add it as a to-do and only creates it if you agree. To turn this off, tell it not to ask in your own global instructions.
 
+When you ask the AI to record, build or accept something, it writes the to-do straight away without asking again. This covers to-dos only, not pushing, merging or releasing. To confirm every write, say so in your own global instructions.
+
 The plugin ships a `todo-hub` skill. When you ask the AI to work on #12, say it passed, or turn feedback into requests, it follows one workflow: finished work goes to review and is only closed once you accept it. In a folder linked to a project you do not need to name the project.
 
 Data is issues and milestones on Gitea or GitHub. GitHub issues have no due date, so the date is kept in a hidden marker in the description and is not visible on github.com. When the server is unreachable the page shows the last data and disables editing. Change servers, projects and time zone in **Settings**; tokens are kept only in the DSH credential store.
