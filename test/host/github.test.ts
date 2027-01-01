@@ -130,6 +130,7 @@ test('错误说清原因，且不带令牌', async () => {
   fake.addRepo('me/closed', { hasIssues: false });
   await assert.rejects(tasks.repoInfo('me/closed'), /关闭了 Issues/);
   await assert.rejects(tasks.detail('me/closed', 1), /关闭了 Issues/);
+  await assert.rejects(tasks.readRepo('me/closed'), /关闭了 Issues/);
   fake.moved = true;
   await assert.rejects(tasks.readRepo(repo), /改名或转移/);
 });

@@ -38,7 +38,7 @@ Turn both off under **Settings → Done daily** before uninstalling. Uninstallin
 
 - DSH 0.4.x only.
 - The page is available in English and Chinese, but **error messages, AI tool descriptions and the workflow skill are in Chinese only**.
-- GitHub support has only been tested against a mock server, not a real repository yet. Forgejo is untested.
+- Forgejo is untested.
 - So far used on macOS only.
 - GitHub Enterprise Server is not supported. Attachments work with Gitea only.
 

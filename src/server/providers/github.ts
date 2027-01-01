@@ -260,6 +260,8 @@ export function createGitHubProvider({ token, user, timeZone, fetchImpl, now = D
 
     async list(repo) {
       const [names, milestones, found] = await Promise.all([labelNames(repo), plans(repo), items(repo)]);
+      // 关闭了 Issues 时列表接口照样返回空，要另查一次，否则待办像是凭空没了。
+      if (!found.length) await this.repoInfo(repo);
       return { ready: missing(names).length === 0, items: found, plans: milestones };
     },
 

@@ -119,7 +119,10 @@ export function createFakeGitHub({ token = 'gh-token', login = 'tester', pageSiz
     if (!repo) return [404, { message: 'Not Found' }];
     const rest = match[3] ?? '';
     if (rest === '') return [200, { full_name: repo.full_name, private: repo.private, has_issues: repo.hasIssues }];
-    if (rest.startsWith('/issues') && !repo.hasIssues) return [410, { message: 'Issues has been disabled in this repository.' }];
+    // 和真实接口一致：关闭 Issues 后列表返回空，单条读取和写入返回 410。
+    if (rest.startsWith('/issues') && !repo.hasIssues) {
+      return rest === '/issues' && method === 'GET' ? [200, []] : [410, { message: 'Issues has been disabled in this repository.' }];
+    }
 
     if (rest === '/labels') {
       if (method === 'GET') return paged(repo.labels);
