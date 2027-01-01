@@ -82,10 +82,6 @@ GitHub 没有工单截止日期字段，日期和重复规则、提醒时间一�
 
 问题和建议请开 [Issue](https://github.com/xiaobai1226/dsh-todo-hub/issues)。开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)。
 
-## 参考
-
-交互思路参考了 [Super Kanban](https://github.com/topmindspace/dsh-super-kanban)、[dsh-kanban](https://github.com/GooDAnDReaDY/dsh-kanban)（均为 MIT）和 [dsh-web](https://github.com/zhu1090093659/dsh-web) 的同步设置，代码为独立编写。
-
 ## 许可
 
 [MIT](LICENSE)
