@@ -1,6 +1,6 @@
 {
   "name": "dsh-todo-hub",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "DSH 待办插件：清单、看板和方案，数据就是你自己 GitHub / Gitea 的工单。To-do, board and plans for DeepSeek Harness, stored as GitHub or Gitea issues.",
   "license": "MIT",
   "author": "xiaobai1226 (https://github.com/xiaobai1226)",
@@ -33,7 +33,15 @@
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
-  "files": ["lib", "skill/SKILL.md", "skill/locale/*.json", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "files": [
+    "lib",
+    "skill/SKILL.md",
+    "skill/locale/*.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.host.json && tsc -p tsconfig.client.json && tsc -p tsconfig.test.json",
