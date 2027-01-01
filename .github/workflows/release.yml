@@ -1,0 +1,46 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  # npm 可信发布用它换取一次性凭据，仓库里不存 npm 令牌。
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: 核对标签和版本号
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$VERSION" || { echo "标签 $GITHUB_REF_NAME 和版本 $VERSION 不一致"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run check
+      - run: npm pack
+      - name: 发布到 npm（已发布过就跳过）
+        run: |
+          if [ -n "$(npm view "dsh-todo-hub@$VERSION" version 2>/dev/null)" ]; then
+            echo "$VERSION 已发布"
+          else
+            npm publish "./dsh-todo-hub-$VERSION.tgz"
+          fi
+      - name: 建 Release（已有就跳过）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release 已存在"
+          else
+            awk -v heading="## $VERSION" '$0 == heading { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+            gh release create "$GITHUB_REF_NAME" "dsh-todo-hub-$VERSION.tgz" --title "$VERSION" --notes-file notes.md --verify-tag
+          fi

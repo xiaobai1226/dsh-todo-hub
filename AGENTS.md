@@ -17,4 +17,5 @@ DSH「待办」插件。结构和开发说明见 [CONTRIBUTING.md](CONTRIBUTING.
 ## 发版
 
 - 版本号同时改 `package.json` 和 `package-lock.json`，`CHANGELOG.md` 加对应一节。
+- 推送 `v<版本号>` 标签后，`.github/workflows/release.yml` 自动测试、发布到 npm 并建 Release。
 - 推送、打标签、发布到 npm 需要维护者明确同意。
