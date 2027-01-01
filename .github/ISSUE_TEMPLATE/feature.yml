@@ -1,0 +1,17 @@
+name: 需求 / Feature request
+description: 想要什么 / Something you would like
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "请不要贴访问令牌和私有工单内容。 / Do not paste access tokens or private issue content."
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题 / What problem should it solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望怎么做 / Suggested behaviour

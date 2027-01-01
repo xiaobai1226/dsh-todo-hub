@@ -1,0 +1,27 @@
+name: 缺陷 / Bug
+description: 哪里不对 / Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "请不要贴访问令牌和私有工单内容。 / Do not paste access tokens or private issue content."
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象和复现步骤 / What happened and how to reproduce
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 版本 / Versions
+      description: 插件、DSH、操作系统 / Plugin, DSH and OS
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: 数据来源 / Source
+      options: [GitHub, Gitea, Forgejo]
+    validations:
+      required: true

@@ -1,9 +1,28 @@
 {
   "name": "dsh-todo-hub",
-  "version": "0.8.0",
-  "private": true,
-  "description": "DSH 待办：清单、看板和方案，数据存在自己的 Gitea 或 GitHub，页面和 AI 会话读写同一份。",
-  "license": "UNLICENSED",
+  "version": "0.8.1",
+  "description": "DSH 待办插件：清单、看板和方案，数据就是你自己 GitHub / Gitea 的工单。To-do, board and plans for DeepSeek Harness, stored as GitHub or Gitea issues.",
+  "license": "MIT",
+  "author": "xiaobai1226 (https://github.com/xiaobai1226)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaobai1226/dsh-todo-hub.git"
+  },
+  "homepage": "https://github.com/xiaobai1226/dsh-todo-hub#readme",
+  "bugs": "https://github.com/xiaobai1226/dsh-todo-hub/issues",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "todo",
+    "kanban",
+    "github-issues",
+    "gitea"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": "./lib/index.js",
